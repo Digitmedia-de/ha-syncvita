@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Erklärtexte unter allen Feldern der Optionen, beim Ändern des Kontos und bei der erneuten Anmeldung.
+
 ### Geändert
 
 - „Export aktiv“, „Letzter Upload aus Apple Health“ und „Gespeicherte Exportwerte“ sind jetzt Diagnose-Entitäten. Automatisch erzeugte Dashboards zeigen sie nicht mehr an; Entity-IDs und Automationen bleiben unverändert.
