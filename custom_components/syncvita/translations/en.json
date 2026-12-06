@@ -48,15 +48,13 @@
         }
       },
       "reconfigure": {
-        "title": "Change Syncvita account",
-        "description": "Leave the API key empty to keep the current one.",
+        "title": "Change name",
+        "description": "The API key cannot be changed, because it is the Syncvita account of this person. To use another key, remove this entry and add a new one.",
         "data": {
-          "name": "Name of the person",
-          "api_key": "API key"
+          "name": "Name of the person"
         },
         "data_description": {
-          "name": "Used as the title of this entry, e.g. Tim.",
-          "api_key": "Leave empty to keep the current key."
+          "name": "Used as the title of this entry, e.g. Tim."
         }
       }
     },

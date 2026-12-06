@@ -41,10 +41,12 @@ Für eine zweite Person die Integration einfach noch einmal hinzufügen.
 | Feld | Bedeutung und Herkunft |
 | --- | --- |
 | Name der Person | Frei wählbar, z. B. der Vorname. Wird zum Titel des Eintrags und zum Namen des Geräts („Syncvita <Name>“). |
-| API-Key | Der persönliche Syncvita-Key der Person (30 Zeichen). Du erzeugst ihn auf [www.syncvita.de](https://www.syncvita.de) über **API Key generieren**. Die Website zeigt ihn nur einmal an, und die iPhone-App zeigt ihn nicht im Klartext. Bewahre ihn deshalb auf, z. B. im Passwortmanager. |
+| API-Key | Der persönliche Syncvita-Key der Person (30 Zeichen). Du erzeugst ihn auf [www.syncvita.de](https://www.syncvita.de) über **API Key generieren**. Die Website zeigt ihn nur einmal an, und die iPhone-App zeigt ihn nicht im Klartext. Bewahre ihn deshalb auf, z. B. im Passwortmanager. Der Key eines Eintrags lässt sich später nicht austauschen. |
 | Gewicht, Körperfett, Herzfrequenz, Blutsauerstoff, Blutzucker, Trinkmenge | Je ein Sensor aus Home Assistant, dessen neue Werte gesendet werden. Alle Felder sind optional. Welche Einheiten ein Sensor haben darf, steht unter [Messarten](#messarten). |
 
 Trage denselben Key ein, der in der Syncvita-iPhone-App der Person hinterlegt ist. Der Key ist zugleich das Konto: Nur mit demselben Key landen die gesendeten Werte im Apple Health dieser Person, und nur dann sieht Home Assistant ihren Apple-Health-Export.
+
+Über **⋮ → Neu konfigurieren** änderst du später nur den Namen. Ein Eintrag bleibt bei seinem Key, damit Verlauf und Warteschlange nicht bei einem anderen Konto landen. Hast du den falschen Key eingerichtet, entfernst du den Eintrag und legst ihn neu an. Wird ein Key ungültig, fragt Home Assistant von selbst nach einem neuen (erneute Anmeldung).
 
 ### Messarten
 
@@ -205,7 +207,7 @@ Diagnosedaten enthalten nur Typnamen, Anzahlen und Zeitpunkte, keine Messwerte u
 7. Der Reparatur-Dialog für fehlende Sensoren fragt den Ersatz direkt ab, statt den Options-Flow zu öffnen.
 8. Workouts werden für die letzten 7 Tage gelesen, damit „Letztes Workout“ auch nach Mitternacht gefüllt bleibt.
 9. Fehlerbenachrichtigungen sind nur auf Deutsch.
-10. Wird bei der erneuten Anmeldung oder beim Ändern des Kontos ein neuer Key eingegeben, übernimmt der Eintrag dessen Kennung. Ein Key, der schon zu einem anderen Eintrag gehört, wird abgelehnt.
+10. Wird bei der erneuten Anmeldung ein neuer Key eingegeben, übernimmt der Eintrag dessen Kennung. Ein Key, der schon zu einem anderen Eintrag gehört, wird abgelehnt. Die Neukonfiguration ändert nur den Namen.
 
 ## Fehlersuche
 

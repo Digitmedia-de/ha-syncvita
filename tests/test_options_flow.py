@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from homeassistant.const import CONF_API_KEY, CONF_NAME
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -214,61 +214,32 @@ async def test_reauth_key_of_other_person(hass: HomeAssistant) -> None:
     assert result["reason"] == "already_configured"
 
 
-async def test_reconfigure_name_only(
+async def test_reconfigure_changes_the_name_only(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     entry = make_entry()
     entry.add_to_hass(hass)
+    unique_id = entry.unique_id
     result = await entry.start_reconfigure_flow(hass)
     assert result["step_id"] == "reconfigure"
+    assert [str(key) for key in result["data_schema"].schema] == [CONF_NAME]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_NAME: "Timmy"}
     )
     assert result["reason"] == "reconfigure_successful"
     assert entry.title == "Timmy"
     assert entry.data == {CONF_NAME: "Timmy", CONF_API_KEY: API_KEY}
+    assert entry.unique_id == unique_id
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.usefixtures("valid_key")
-async def test_reconfigure_new_key(hass: HomeAssistant) -> None:
+async def test_reconfigure_does_not_accept_another_key(hass: HomeAssistant) -> None:
+    """The key is the account: another key would swap the data behind the entry."""
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
-    )
-    assert result["reason"] == "reconfigure_successful"
-    assert entry.unique_id == _uid(NEW_KEY)
-
-
-async def test_reconfigure_new_key_unreachable(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
-) -> None:
-    aioclient_mock.get(f"{API}/stats", status=500, json={})
-    entry = make_entry()
-    entry.add_to_hass(hass)
-    result = await entry.start_reconfigure_flow(hass)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
-    )
-    assert result["errors"] == {"base": "cannot_connect"}
-
-    mock_valid_key(aioclient_mock)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "reconfigure_successful"
-    assert entry.unique_id == _uid(NEW_KEY)
-
-
-async def test_reconfigure_key_of_other_person(hass: HomeAssistant) -> None:
-    MockConfigEntry(domain=DOMAIN, unique_id=_uid(NEW_KEY)).add_to_hass(hass)
-    entry = make_entry()
-    entry.add_to_hass(hass)
-    result = await entry.start_reconfigure_flow(hass)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
-    )
-    assert result["reason"] == "already_configured"
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
+        )
+    assert entry.data[CONF_API_KEY] == API_KEY

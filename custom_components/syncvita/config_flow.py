@@ -268,35 +268,23 @@ class SyncvitaConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Change name and API key without removing the entry."""
+        """Change the name without removing the entry.
+
+        The API key is the account. Another key would swap the data behind the
+        entities and send the queue to another person, so it cannot be changed
+        here. A key that stopped working is replaced in the reauth flow.
+        """
         entry = self._get_reconfigure_entry()
-        errors: dict[str, str] = {}
         if user_input is not None:
-            api_key = user_input.get(CONF_API_KEY) or entry.data[CONF_API_KEY]
-            unique_id = unique_id_for_key(api_key)
-            if self._key_used_elsewhere(unique_id, entry):
-                return self.async_abort(reason="already_configured")
-            if api_key != entry.data[CONF_API_KEY]:
-                errors, _ = await async_validate_api_key(self.hass, api_key)
-            if not errors:
-                return self.async_update_reload_and_abort(
-                    entry,
-                    unique_id=unique_id,
-                    title=user_input[CONF_NAME],
-                    data_updates={
-                        CONF_NAME: user_input[CONF_NAME],
-                        CONF_API_KEY: api_key,
-                    },
-                )
+            return self.async_update_reload_and_abort(
+                entry,
+                title=user_input[CONF_NAME],
+                data_updates={CONF_NAME: user_input[CONF_NAME]},
+            )
         schema = vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=entry.title): TextSelector(),
-                vol.Optional(CONF_API_KEY): API_KEY_SELECTOR,
-            }
+            {vol.Required(CONF_NAME, default=entry.title): TextSelector()}
         )
-        return self.async_show_form(
-            step_id="reconfigure", data_schema=schema, errors=errors
-        )
+        return self.async_show_form(step_id="reconfigure", data_schema=schema)
 
     @callback
     def _key_used_elsewhere(self, unique_id: str, entry: SyncvitaConfigEntry) -> bool:
