@@ -24,29 +24,14 @@ rules:
       Icon and logo ship in custom_components/syncvita/brand/, which Home
       Assistant 2026.3 and newer reads for custom integrations. There is no
       entry in the brands repository.
-  common-modules:
-    status: todo
-    comment: >-
-      SyncvitaValuesCoordinator lives in values.py. The rule wants every
-      coordinator in coordinator.py.
+  common-modules: done
   config-flow:
-    status: todo
+    status: done
     comment: >-
-      data_description is missing for the steps reauth_confirm and
-      reconfigure and for the options steps sensors, sending and export.
       Kept on purpose: the user step asks for a name, which core flags in a
       config flow. The API returns no name, and the name tells the persons
       apart.
-  config-flow-test-coverage:
-    status: todo
-    comment: >-
-      config_flow.py is covered 100 %, and the unique ID and the duplicate
-      abort are asserted. These error tests stop at the error and never
-      finish the flow: test_unexpected_exception,
-      test_export_settings_unauthorized, test_invalid_unit,
-      test_options_sensors_invalid_unit, test_reauth_invalid_key and
-      test_reconfigure_new_key_unreachable. test_user_errors_and_recovery
-      recovers only up to the sensors step, not to the created entry.
+  config-flow-test-coverage: done
   dependency-transparency:
     status: exempt
     comment: >-
