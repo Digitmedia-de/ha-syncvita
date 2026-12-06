@@ -69,8 +69,8 @@ rules:
       The unique ID is derived from the API key (start of its SHA-256). In
       Syncvita one key is one account, so the same account cannot be set up
       twice. Kept on purpose: GET /stats also returns a public identifier of
-      the key, which is not used, because it is missing from the OpenAPI
-      specification and its database column may be empty.
+      the key, which is not used, because it may be empty and the key
+      already identifies the account.
 
   # Silver
   action-exceptions:
