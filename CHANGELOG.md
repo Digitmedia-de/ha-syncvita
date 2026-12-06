@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+### Geändert
+
+- `syncvita.send_value` bricht jetzt mit einer Fehlermeldung ab, wenn die API den Wert ablehnt. Bisher gab es nur eine Benachrichtigung. Automationen, die die Aktion aufrufen, halten an dieser Stelle an; mit `continue_on_error: true` laufen sie weiter. Ist Syncvita nur nicht erreichbar, kommt der Wert wie bisher ohne Fehler in die Warteschlange.
+- Der Button „Warteschlange jetzt senden“ meldet einen Fehler, wenn die Warteschlange nicht gesendet werden konnte: Syncvita nicht erreichbar, Key ungültig, Anfragelimit fast erschöpft oder Werte abgelehnt.
+- Die Fehlermeldungen der Abrufe und der beiden neuen Fehlerfälle sind übersetzt (Deutsch und Englisch).
+
 ## [0.1.4] – 2026-12-06
 
 ### Hinzugefügt

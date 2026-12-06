@@ -41,5 +41,6 @@ class SyncvitaProcessQueueButton(ButtonEntity):
         self._attr_device_info = device_info(entry)
 
     async def async_press(self) -> None:
-        """Process the queue."""
-        await self._sender.async_process_queue()
+        """Process the queue; raise if it could not be sent."""
+        if (error := await self._sender.async_process_queue()) is not None:
+            raise error

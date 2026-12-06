@@ -240,6 +240,15 @@
     },
     "unexpected_data": {
       "message": "Unerwartete Daten von Syncvita: {error}"
+    },
+    "value_rejected": {
+      "message": "Syncvita hat den Wert abgelehnt: {error}"
+    },
+    "values_rejected": {
+      "message": "Von Syncvita abgelehnte Werte aus der Warteschlange: {count}. Details stehen im Log."
+    },
+    "rate_limited": {
+      "message": "Es sind zu wenige API-Anfragen übrig. Das Senden geht weiter, sobald sich das Limit erneuert."
     }
   },
   "issues": {

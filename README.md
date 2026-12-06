@@ -134,7 +134,7 @@ data:
   measured_at: "2026-10-10 07:15:00"
 ```
 
-Die Aktion gibt nichts zurück. Sie bricht mit einer Fehlermeldung ab, wenn der Eintrag nicht geladen ist oder der Wert außerhalb des Bereichs liegt. Ist Syncvita nicht erreichbar, kommt der Wert in die Warteschlange und geht später raus. Lehnt die API den Wert ab, endet die Aktion trotzdem ohne Fehler; du erfährst es nur über die Benachrichtigung und das Log. Derselbe Wert mit demselben Messzeitpunkt wird nur einmal gesendet.
+Die Aktion gibt nichts zurück. Sie bricht mit einer Fehlermeldung ab, wenn der Eintrag nicht geladen ist, der Wert außerhalb des Bereichs liegt oder die API den Wert ablehnt. Ist Syncvita gerade nicht erreichbar, ist das kein Fehler: Der Wert kommt in die Warteschlange und geht später raus. Derselbe Wert mit demselben Messzeitpunkt wird nur einmal gesendet.
 
 ### `syncvita.backfill` (Nachholen)
 
@@ -268,7 +268,7 @@ Fehlen die Export-Entitäten ganz, ist unter **Konfigurieren → Apple-Health-Ex
 
 **Ursache:** Syncvita war beim Senden nicht erreichbar, oder das Anfragelimit des Keys ist fast erschöpft. Nach einem fehlgeschlagenen Versuch nennt „Letzter Fehler“ den Grund und das Attribut `http_status` den Statuscode.
 
-**Lösung:** In der Regel nichts tun: Die Integration versucht es nach 1, 2, 5, 15, 30 und danach alle 60 Minuten erneut, bei erschöpftem Limit, sobald es sich erneuert. Der Button „Warteschlange jetzt senden“ stößt den Versuch sofort an. „Verbleibende API-Anfragen“ (standardmäßig deaktiviert) zeigt, ob das Limit der Grund ist.
+**Lösung:** In der Regel nichts tun: Die Integration versucht es nach 1, 2, 5, 15, 30 und danach alle 60 Minuten erneut, bei erschöpftem Limit, sobald es sich erneuert. Der Button „Warteschlange jetzt senden“ stößt den Versuch sofort an und meldet einen Fehler, wenn das Senden erneut scheitert. „Verbleibende API-Anfragen“ (standardmäßig deaktiviert) zeigt, ob das Limit der Grund ist.
 
 </details>
 
@@ -284,7 +284,7 @@ Fehlen die Export-Entitäten ganz, ist unter **Konfigurieren → Apple-Health-Ex
 <details>
 <summary><strong>Benachrichtigung „Syncvita hat den Wert … abgelehnt“</strong></summary>
 
-**Ursache:** Die API hat den Wert geprüft und zurückgewiesen. Der Grund steht in der Benachrichtigung und im Log. Abgelehnte Werte werden nicht erneut gesendet.
+**Ursache:** Die API hat den Wert eines Sensors geprüft und zurückgewiesen. Der Grund steht in der Benachrichtigung und im Log. Abgelehnte Werte werden nicht erneut gesendet. Bei `syncvita.send_value` gibt es keine Benachrichtigung: Dort bricht die Aktion selbst mit dem Grund ab.
 
 **Lösung:** Den Wert des Sensors auf Plausibilität prüfen. War er richtig, mit `syncvita.send_value` von Hand nachreichen.
 
