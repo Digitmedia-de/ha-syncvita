@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Syncvita-Konto",
-        "description": "Lege einen Eintrag pro Person an. Den API-Key erzeugst du auf www.syncvita.de. Verwende denselben Key wie in der Syncvita-iPhone-App.",
+        "description": "Lege einen Eintrag pro Person an. Den API-Key erzeugst du auf der Syncvita-Website. Verwende denselben Key wie in der Syncvita-iPhone-App.",
         "data": {
           "name": "Name der Person",
           "api_key": "API-Key"
@@ -44,7 +44,7 @@
           "api_key": "API-Key"
         },
         "data_description": {
-          "api_key": "Neuer persönlicher Syncvita-API-Key dieser Person. Du erzeugst ihn auf www.syncvita.de."
+          "api_key": "Neuer persönlicher Syncvita-API-Key dieser Person. Du erzeugst ihn auf der Syncvita-Website."
         }
       },
       "reconfigure": {

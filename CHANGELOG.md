@@ -16,7 +16,7 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ### Behoben
 
-- Der Hinweis bei der Einrichtung und bei der erneuten Anmeldung nannte die Syncvita-App als Fundort des API-Keys. Richtig ist: Der Key wird auf www.syncvita.de erzeugt, die App zeigt ihn nicht an.
+- Der Hinweis bei der Einrichtung und bei der erneuten Anmeldung nannte die Syncvita-App als Fundort des API-Keys. Jetzt verweist er auf die Syncvita-Website: Dort wird der Key erzeugt, die App zeigt ihn nicht an.
 
 ### Entfernt
 
