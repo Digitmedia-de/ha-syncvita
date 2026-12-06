@@ -17,12 +17,7 @@
 rules:
   # Bronze
   action-setup: done
-  appropriate-polling:
-    status: todo
-    comment: >-
-      The polling interval is a user option (scan_interval in the export step
-      of the options flow, 10 to 60 minutes, default 15). The rule wants an
-      interval chosen by the integration, not a field in a flow.
+  appropriate-polling: done
   brands:
     status: done
     comment: >-

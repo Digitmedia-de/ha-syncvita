@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -14,11 +14,10 @@ from homeassistant.util import dt as dt_util
 
 from .api import SyncvitaAuthError, SyncvitaClient, SyncvitaError
 from .const import (
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FULL_REFRESH_INTERVAL,
     READ_PAUSE_BELOW,
+    SCAN_INTERVAL,
     SENT_REFRESH_DELAY_SECONDS,
 )
 
@@ -126,9 +125,7 @@ class SyncvitaValuesCoordinator(DataUpdateCoordinator[dict[str, ValueReading]]):
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} {entry.title} values",
-            update_interval=timedelta(
-                minutes=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            update_interval=SCAN_INTERVAL,
             request_refresh_debouncer=Debouncer(
                 hass, _LOGGER, cooldown=SENT_REFRESH_DELAY_SECONDS, immediate=False
             ),

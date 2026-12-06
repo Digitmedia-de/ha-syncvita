@@ -29,15 +29,11 @@ CONF_SENSORS: Final = "sensors"
 CONF_NOTIFY_ERRORS: Final = "notify_errors"
 CONF_MAX_AGE_HOURS: Final = "max_age_hours"
 CONF_READ_ENABLED: Final = "read_enabled"
-CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_SLEEP_ENABLED: Final = "sleep_enabled"
 CONF_WORKOUTS_ENABLED: Final = "workouts_enabled"
 
 DEFAULT_NOTIFY_ERRORS: Final = True
 DEFAULT_MAX_AGE_HOURS: Final = 72
-DEFAULT_SCAN_INTERVAL: Final = 15
-MIN_SCAN_INTERVAL: Final = 10
-MAX_SCAN_INTERVAL: Final = 60
 MAX_MAX_AGE_HOURS: Final = 720
 
 SEND_PAUSE_BELOW: Final = 10
@@ -47,6 +43,7 @@ RETRY_DELAYS_MINUTES: Final = (1, 2, 5, 15, 30, 60)
 SENT_KEYS_PER_SOURCE: Final = 500
 SEEN_WORKOUTS_MAX: Final = 200
 
+SCAN_INTERVAL: Final = timedelta(minutes=15)
 FULL_REFRESH_INTERVAL: Final = timedelta(hours=1)
 SENT_REFRESH_DELAY_SECONDS: Final = 5
 STALE_AFTER: Final = timedelta(hours=48)

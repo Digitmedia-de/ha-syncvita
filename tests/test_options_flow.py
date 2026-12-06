@@ -15,7 +15,6 @@ from custom_components.syncvita.const import (
     CONF_MAX_AGE_HOURS,
     CONF_NOTIFY_ERRORS,
     CONF_READ_ENABLED,
-    CONF_SCAN_INTERVAL,
     CONF_SENSORS,
     CONF_SLEEP_ENABLED,
     CONF_WORKOUTS_ENABLED,
@@ -124,6 +123,21 @@ async def test_options_sending(hass: HomeAssistant) -> None:
     assert isinstance(entry.options[CONF_MAX_AGE_HOURS], int)
 
 
+async def test_options_export_has_no_polling_interval(hass: HomeAssistant) -> None:
+    entry = await _loaded_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "export"}
+    )
+    schema = result["data_schema"]
+    assert schema is not None
+    assert [str(key) for key in schema.schema] == [
+        CONF_READ_ENABLED,
+        CONF_SLEEP_ENABLED,
+        CONF_WORKOUTS_ENABLED,
+    ]
+
+
 async def test_options_export(hass: HomeAssistant) -> None:
     entry = await _loaded_entry(hass)
     flow_id = await _open(hass, entry, "export")
@@ -131,14 +145,12 @@ async def test_options_export(hass: HomeAssistant) -> None:
         flow_id,
         {
             CONF_READ_ENABLED: True,
-            CONF_SCAN_INTERVAL: 30,
             CONF_SLEEP_ENABLED: False,
             CONF_WORKOUTS_ENABLED: True,
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_READ_ENABLED] is True
-    assert entry.options[CONF_SCAN_INTERVAL] == 30
     assert entry.options[CONF_SLEEP_ENABLED] is False
 
 

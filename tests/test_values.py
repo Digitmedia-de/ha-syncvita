@@ -6,23 +6,33 @@ from datetime import timedelta
 import json
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import SOURCE_REAUTH
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
-from custom_components.syncvita.const import DOMAIN
+from custom_components.syncvita.const import CONF_READ_ENABLED, DOMAIN
 from custom_components.syncvita.diagnostics import async_get_config_entry_diagnostics
 from custom_components.syncvita.measures import Measure, build_measurement
 from custom_components.syncvita.sender import queued_entry
 
-from .conftest import API, calls_to, entity_id_for, mock_values_api, setup_integration
+from .conftest import (
+    API,
+    calls_to,
+    entity_id_for,
+    make_entry,
+    mock_export_api,
+    mock_values_api,
+    setup_integration,
+)
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
     from pytest_homeassistant_custom_component.test_util.aiohttp import (
         AiohttpClientMocker,
     )
@@ -83,6 +93,52 @@ def _state(
 async def _refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await entry.runtime_data.values.async_refresh()
     await hass.async_block_till_done()
+
+
+async def test_stored_polling_interval_is_removed_and_ignored(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    freezer.move_to(NOW)
+    mock_export_api(aioclient_mock)
+    current = make_entry(**{CONF_READ_ENABLED: True})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=current.title,
+        unique_id=current.unique_id,
+        data=dict(current.data),
+        options={**current.options, "scan_interval": 60},
+        minor_version=1,
+    )
+    await setup_integration(hass, entry)
+
+    assert "scan_interval" not in entry.options
+    assert entry.minor_version == 2
+    runtime = entry.runtime_data
+    assert runtime.values.update_interval == timedelta(minutes=15)
+    assert runtime.coordinator is not None
+    assert runtime.coordinator.update_interval == timedelta(minutes=15)
+
+
+async def test_entry_of_a_newer_version_is_not_set_up(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    mock_values_api(aioclient_mock)
+    current = make_entry()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=current.title,
+        unique_id=current.unique_id,
+        data=dict(current.data),
+        options=dict(current.options),
+        version=2,
+    )
+    entry.add_to_hass(hass)
+
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR
+    assert entry.version == 2
 
 
 async def test_weight_is_named_by_its_device_class(

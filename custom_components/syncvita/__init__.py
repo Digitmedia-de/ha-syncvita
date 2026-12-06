@@ -80,6 +80,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: SyncvitaConfigEntry) -> bool:
+    """Drop the polling interval option of older entries; the interval is fixed."""
+    if entry.version > 1:
+        # Created by a newer version of the integration.
+        return False
+    if entry.minor_version < 2:
+        options = {k: v for k, v in entry.options.items() if k != "scan_interval"}
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SyncvitaConfigEntry) -> bool:
     """Set up one Syncvita person from a config entry."""
     client = SyncvitaClient(async_get_clientsession(hass), entry.data[CONF_API_KEY])

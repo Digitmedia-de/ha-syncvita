@@ -101,7 +101,6 @@
         "title": "Apple-Health-Export",
         "data": {
           "read_enabled": "Apple-Health-Export lesen",
-          "scan_interval": "Abfrageintervall",
           "sleep_enabled": "Schlaf",
           "workouts_enabled": "Workouts"
         }
