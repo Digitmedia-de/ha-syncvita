@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -304,13 +306,20 @@ async def test_errors(
     await _refresh(hass, mock_config_entry)
     weight = _state(hass, entity_registry, mock_config_entry, "weight")
     assert weight.state == STATE_UNAVAILABLE
+    values = mock_config_entry.runtime_data.values
+    assert isinstance(values.last_exception, UpdateFailed)
+    assert values.last_exception.translation_key == "update_failed"
+    assert str(values.last_exception).startswith("Error talking to Syncvita: ")
 
     stats = json.loads(json.dumps(STATS))
     stats["weight"]["total"] = 59
     aioclient_mock.clear_requests()
     mock_values_api(aioclient_mock, stats, {"/weight": [{"date": "2026-10-10"}]})
     await _refresh(hass, mock_config_entry)
-    assert not mock_config_entry.runtime_data.values.last_update_success
+    assert not values.last_update_success
+    assert isinstance(values.last_exception, UpdateFailed)
+    assert values.last_exception.translation_key == "unexpected_data"
+    assert str(values.last_exception).startswith("Unexpected data from Syncvita: ")
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(
@@ -321,6 +330,11 @@ async def test_errors(
     await _refresh(hass, mock_config_entry)
     flows = hass.config_entries.flow.async_progress()
     assert any(flow["context"]["source"] == SOURCE_REAUTH for flow in flows)
+    assert isinstance(values.last_exception, ConfigEntryAuthFailed)
+    assert values.last_exception.translation_key == "auth_failed"
+    assert str(values.last_exception).startswith(
+        "The Syncvita API key is no longer valid"
+    )
 
 
 async def test_rate_limit_pauses_reading(

@@ -231,6 +231,24 @@
     },
     "send_failed": {
       "message": "Senden an Syncvita fehlgeschlagen: {error}"
+    },
+    "auth_failed": {
+      "message": "Der Syncvita-API-Key ist nicht mehr gültig."
+    },
+    "update_failed": {
+      "message": "Fehler bei der Verbindung zu Syncvita: {error}"
+    },
+    "unexpected_data": {
+      "message": "Unerwartete Daten von Syncvita: {error}"
+    },
+    "value_rejected": {
+      "message": "Syncvita hat den Wert abgelehnt: {error}"
+    },
+    "values_rejected": {
+      "message": "Von Syncvita abgelehnte Werte aus der Warteschlange: {count}. Details stehen im Log."
+    },
+    "rate_limited": {
+      "message": "Es sind zu wenige API-Anfragen übrig. Das Senden geht weiter, sobald sich das Limit erneuert."
     }
   },
   "issues": {

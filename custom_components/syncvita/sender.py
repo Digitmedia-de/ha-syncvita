@@ -16,6 +16,7 @@ from homeassistant.core import (
     HomeAssistant,
     callback,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
@@ -51,6 +52,14 @@ if TYPE_CHECKING:
     from .models import SyncvitaConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _send_error(translation_key: str, **placeholders: str) -> HomeAssistantError:
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key=translation_key,
+        translation_placeholders=placeholders,
+    )
 
 
 def queued_entry(source: str, measurement: Measurement) -> QueuedEntry:
@@ -143,8 +152,14 @@ class SyncvitaSender:
                 f"{DOMAIN}_send_{entity_id}",
             )
 
-    async def async_submit(self, source: str, measurement: Measurement) -> bool:
-        """Send one value; queue it on temporary errors. True if the API took it."""
+    async def async_submit(
+        self, source: str, measurement: Measurement, *, raise_rejected: bool = False
+    ) -> bool:
+        """Send one value; queue it on temporary errors. True if the API took it.
+
+        With raise_rejected, a value the API rejects raises the validation error
+        instead of creating a notification: the caller reports it to the user.
+        """
         async with self._lock:
             if self._store.is_known(source, measurement.key):
                 return False
@@ -157,6 +172,9 @@ class SyncvitaSender:
                     MEASURES[measurement.measure].path, measurement.body()
                 )
             except SyncvitaValidationError as err:
+                if raise_rejected:
+                    self._async_report_error(err)
+                    raise
                 self._async_report_rejected(measurement, err)
                 return False
             except SyncvitaAuthError as err:
@@ -176,26 +194,30 @@ class SyncvitaSender:
             await self.async_process_queue()
         return True
 
-    async def async_process_queue(self) -> None:
-        """Send queued values via /bulk in chunks of 100."""
+    async def async_process_queue(self) -> HomeAssistantError | None:
+        """Send queued values via /bulk in chunks of 100.
+
+        Return what kept the queue from being sent, for a caller that reports
+        it to the user (the button). Background runs ignore the result.
+        """
         async with self._lock:
             self._async_drop_expired()
             if not self._store.queue:
                 async_dispatcher_send(self._hass, self.signal)
-                return
-            rejected = False
+                return None
+            rejected = 0
             failed = 0
             while self._store.queue:
                 # Checked per chunk: each /bulk response updates the rate limit.
                 if self._rate_limited():
                     self._async_schedule_rate_limit_resume()
                     async_dispatcher_send(self._hass, self.signal)
-                    return
+                    return _send_error("rate_limited")
                 chunk = self._store.queue[:BULK_CHUNK_SIZE]
                 try:
                     failed += (await self._async_post_chunk(chunk)).count(False)
                 except SyncvitaValidationError as err:
-                    rejected = True
+                    rejected += len(chunk)
                     _LOGGER.error(
                         "Syncvita rejected %d queued values: %s", len(chunk), err
                     )
@@ -207,17 +229,20 @@ class SyncvitaSender:
                 except SyncvitaAuthError as err:
                     self._async_report_error(err)
                     self._entry.async_start_reauth(self._hass)
-                    return
+                    return _send_error("auth_failed")
                 except SyncvitaError as err:
                     self._async_report_error(err)
                     self._async_schedule_retry(err)
-                    return
+                    return _send_error("send_failed", error=self.last_error or "")
                 del self._store.queue[: len(chunk)]
                 self._store.async_schedule_save()
             if failed:
                 self._async_report_bulk_rejected(failed)
             elif not rejected:
                 self._async_report_success()
+            if failed or rejected:
+                return _send_error("values_rejected", count=str(failed + rejected))
+            return None
 
     async def async_send_bulk(self, entries: list[QueuedEntry]) -> tuple[int, int]:
         """Send entries via /bulk without queueing them; return (sent, rejected)."""

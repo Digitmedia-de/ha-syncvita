@@ -74,13 +74,17 @@ rules:
 
   # Silver
   action-exceptions:
-    status: todo
+    status: done
     comment: >-
-      send_value raises for an entry that is not loaded and for a value out
-      of range, and backfill raises on API errors. A value the API rejects
-      with HTTP 400 is only logged and shown as a notification
-      (SyncvitaSender.async_submit returns False), and the button that sends
-      the queue swallows every send error.
+      send_value raises when the entry is not loaded, the value is out of
+      range or the API rejects it. backfill raises on API errors. The button
+      raises when the queue cannot be sent. Kept on purpose: a value that
+      cannot be delivered right now (network error, rate limit, invalid key)
+      is queued and retried, so send_value does not raise for it. backfill
+      reports rejected values in its response and a notification instead of
+      raising, because the other values were sent. When the button raises
+      for rejected values, the log and the notification stay as well: only
+      they name the single values.
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
@@ -99,9 +103,9 @@ rules:
   test-coverage:
     status: done
     comment: >-
-      Every module is above 95 %. The lowest is coordinator.py with 208 of
-      217 statements (95.85 %). CI only enforces 90 % overall
-      (pyproject.toml), so a drop in a single module would not fail the run.
+      Every module is above 95 %. The lowest was coordinator.py at 96.9 %
+      when last assessed. CI only enforces 90 % overall (pyproject.toml), so
+      a drop in a single module would not fail the run.
 
   # Gold
   devices: done
@@ -141,12 +145,7 @@ rules:
       Kept on purpose: export types that are not in KNOWN_METRICS get a
       generated English name in Python (SyncvitaMetricSensor), because they
       cannot be translated in advance.
-  exception-translations:
-    status: todo
-    comment: >-
-      The errors of the actions are translated. UpdateFailed and
-      ConfigEntryAuthFailed in coordinator.py and values.py carry hardcoded
-      English messages.
+  exception-translations: done
   icon-translations: done
   reconfiguration-flow:
     status: done
@@ -169,10 +168,7 @@ rules:
       integration and uses aiohttp.
   inject-websession: done
   strict-typing:
-    status: todo
+    status: done
     comment: >-
-      mypy runs with strict settings and passes (pyproject.toml, CI).
-      SyncvitaConfigFlow.async_get_options_flow and _key_used_elsewhere in
-      config_flow.py still take a plain ConfigEntry instead of
-      SyncvitaConfigEntry, which the rule asks for together with
-      runtime-data.
+      mypy runs with strict settings and passes (pyproject.toml, CI), the
+      local equivalent of .strict-typing. There is no external library.

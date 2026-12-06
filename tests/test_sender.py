@@ -10,7 +10,8 @@ from unittest.mock import patch
 from homeassistant.components.persistent_notification import (
     _async_get_or_create_notifications,
 )
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -22,7 +23,14 @@ from custom_components.syncvita.const import CONF_NOTIFY_ERRORS, DOMAIN
 from custom_components.syncvita.measures import Measure, build_measurement
 from custom_components.syncvita.sender import queued_entry
 
-from .conftest import API, WATER_ATTRS, WEIGHT_ATTRS, make_entry, setup_integration
+from .conftest import (
+    API,
+    WATER_ATTRS,
+    WEIGHT_ATTRS,
+    entity_id_for,
+    make_entry,
+    setup_integration,
+)
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -630,3 +638,128 @@ async def test_send_bulk_partial_failure_keeps_notification(
     notifications = _async_get_or_create_notifications(hass)
     assert f"{DOMAIN}_{mock_config_entry.entry_id}" in notifications
     assert sender.last_error is not None
+
+
+async def _press_button(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, entry: MockConfigEntry
+) -> None:
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": entity_id_for(entity_registry, entry, "button", "process_queue")},
+        blocking=True,
+    )
+
+
+def _posts(aioclient_mock: AiohttpClientMocker) -> int:
+    return len([call for call in aioclient_mock.mock_calls if call[0] == "POST"])
+
+
+async def test_button_with_empty_queue_sends_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    await setup_integration(hass, mock_config_entry)
+    await _press_button(hass, entity_registry, mock_config_entry)
+    assert _posts(aioclient_mock) == 0
+
+
+@pytest.mark.parametrize(
+    ("bulk_mock", "expected"),
+    [
+        (
+            {"status": 500, "json": _error("DATABASE_ERROR", "db down")},
+            ("send_failed", "Sending to Syncvita failed: db down", 1),
+        ),
+        (
+            {"status": 401, "json": _error("UNAUTHORIZED", "nope")},
+            ("auth_failed", "The Syncvita API key is no longer valid", 1),
+        ),
+        (
+            {"status": 400, "json": _error("BULK_VALIDATION_ERROR", "invalid")},
+            ("values_rejected", "Queued values rejected by Syncvita: 1", 0),
+        ),
+        (
+            {
+                "status": 201,
+                "json": {
+                    "success": True,
+                    "data": {
+                        "results": [
+                            {
+                                "index": 0,
+                                "type": "weight",
+                                "status": "failed",
+                                "error": "out of range",
+                            }
+                        ]
+                    },
+                },
+            },
+            ("values_rejected", "Queued values rejected by Syncvita: 1", 0),
+        ),
+    ],
+)
+async def test_button_raises_when_the_queue_cannot_be_sent(  # noqa: PLR0917
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    bulk_mock: dict[str, Any],
+    expected: tuple[str, str, int],
+) -> None:
+    freezer.move_to("2026-10-10 10:00:00+00:00")
+    hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = _stored_queue(
+        mock_config_entry, _queued("a", "2026-10-10T08:00:00+00:00", 80.5)
+    )
+    aioclient_mock.post(f"{API}/bulk", status=502, text="Bad Gateway")
+    await setup_integration(hass, mock_config_entry)
+    assert len(mock_config_entry.runtime_data.store.queue) == 1
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{API}/bulk", **bulk_mock)
+    with patch(REAUTH), pytest.raises(HomeAssistantError) as exc_info:
+        await _press_button(hass, entity_registry, mock_config_entry)
+    translation_key, message, left = expected
+    assert exc_info.value.translation_key == translation_key
+    assert str(exc_info.value).startswith(message)
+    assert len(mock_config_entry.runtime_data.store.queue) == left
+
+
+async def test_button_raises_while_the_rate_limit_pauses_sending(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    entries = [
+        _queued(f"k{index}", dt_util.utcnow().isoformat(), 80 + index / 100)
+        for index in range(150)
+    ]
+    hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = _stored_queue(
+        mock_config_entry, *entries
+    )
+    reset = dt_util.utcnow() + timedelta(minutes=10)
+    aioclient_mock.post(
+        f"{API}/bulk",
+        status=201,
+        json=OK,
+        headers={
+            "X-RateLimit-Remaining": "2",
+            "X-RateLimit-Reset": str(int(reset.timestamp())),
+        },
+    )
+    await setup_integration(hass, mock_config_entry)
+    assert _posts(aioclient_mock) == 1
+
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await _press_button(hass, entity_registry, mock_config_entry)
+    assert exc_info.value.translation_key == "rate_limited"
+    assert str(exc_info.value).startswith("Too few API requests are left")
+    assert _posts(aioclient_mock) == 1
+    assert len(mock_config_entry.runtime_data.store.queue) == 50

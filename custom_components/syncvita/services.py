@@ -22,7 +22,7 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .api import SyncvitaError
+from .api import SyncvitaError, SyncvitaValidationError
 from .const import CONF_SENSORS, DOMAIN
 from .measures import (
     MEASURES,
@@ -113,9 +113,16 @@ async def _async_send_value(call: ServiceCall) -> None:
                 "measure": measure.value,
             },
         ) from err
-    await entry.runtime_data.sender.async_submit(
-        f"service:{measure.value}", measurement
-    )
+    try:
+        await entry.runtime_data.sender.async_submit(
+            f"service:{measure.value}", measurement, raise_rejected=True
+        )
+    except SyncvitaValidationError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="value_rejected",
+            translation_placeholders={"error": str(err)},
+        ) from err
 
 
 def measurements_from_history(
