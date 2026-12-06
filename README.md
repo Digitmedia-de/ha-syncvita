@@ -134,7 +134,7 @@ data:
   measured_at: "2026-10-10 07:15:00"
 ```
 
-Die Aktion gibt nichts zurück. Sie bricht mit einer Fehlermeldung ab, wenn der Eintrag nicht geladen ist oder der Wert außerhalb des Bereichs liegt. Ist Syncvita nicht erreichbar, kommt der Wert in die Warteschlange und geht später raus. Derselbe Wert mit demselben Messzeitpunkt wird nur einmal gesendet.
+Die Aktion gibt nichts zurück. Sie bricht mit einer Fehlermeldung ab, wenn der Eintrag nicht geladen ist oder der Wert außerhalb des Bereichs liegt. Ist Syncvita nicht erreichbar, kommt der Wert in die Warteschlange und geht später raus. Lehnt die API den Wert ab, endet die Aktion trotzdem ohne Fehler; du erfährst es nur über die Benachrichtigung und das Log. Derselbe Wert mit demselben Messzeitpunkt wird nur einmal gesendet.
 
 ### `syncvita.backfill` (Nachholen)
 
@@ -224,9 +224,9 @@ Diagnosedaten enthalten nur Typnamen, Anzahlen und Zeitpunkte, keine Messwerte u
 <details>
 <summary><strong>„Syncvita ist nicht erreichbar.“</strong></summary>
 
-**Ursache:** Home Assistant erreicht `api.syncvita.de` nicht, z. B. wegen fehlender Internetverbindung, DNS-Filter oder Firewall.
+**Ursache:** Home Assistant erreicht `api.syncvita.de` nicht, z. B. wegen fehlender Internetverbindung, DNS-Filter oder Firewall. Dieselbe Meldung erscheint, wenn Syncvita den Anschluss vorübergehend sperrt: Nach zehn Versuchen mit ungültigem Key innerhalb von 15 Minuten lehnt die API alle Anfragen dieser IP-Adresse für 15 Minuten ab, auch mit richtigem Key.
 
-**Lösung:** Verbindung des Home-Assistant-Rechners prüfen und die Eingabe wiederholen. Besteht der Eintrag schon, versucht die Integration es von selbst weiter.
+**Lösung:** Verbindung des Home-Assistant-Rechners prüfen und die Eingabe wiederholen. Nach mehreren Fehlversuchen 15 Minuten warten. Besteht der Eintrag schon, versucht die Integration es von selbst weiter.
 
 </details>
 
@@ -333,7 +333,7 @@ Hilfsmittel für alles Weitere:
 1. **Einstellungen → Geräte & Dienste → Syncvita** öffnen und beim Eintrag der Person **⋮ → Löschen** wählen. Bei mehreren Personen für jeden Eintrag einzeln.
 2. Wird die Integration gar nicht mehr gebraucht: in HACS bei „Syncvita“ **⋮ → Entfernen** wählen und Home Assistant neu starten.
 
-Mit dem Eintrag verschwinden das Gerät, seine Entitäten, offene Reparaturhinweise und der lokale Speicher der Integration. Werte, die noch in der Warteschlange lagen, gehen dabei verloren. Auch die Liste der bereits gesendeten Werte ist danach weg: Nach einer erneuten Einrichtung würde `syncvita.backfill` frühere Werte ein zweites Mal senden.
+Mit dem Eintrag verschwinden das Gerät, seine Entitäten, offene Reparaturhinweise und der lokale Speicher der Integration. Werte, die noch in der Warteschlange lagen, gehen dabei verloren. Auch die Liste der bereits gesendeten Werte ist danach weg: Nach einer erneuten Einrichtung würde `syncvita.backfill` frühere Werte ein zweites Mal senden, und Syncvita speichert sie dann doppelt.
 
 Nicht entfernt wird:
 
