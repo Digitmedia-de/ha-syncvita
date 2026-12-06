@@ -82,7 +82,9 @@ rules:
       cannot be delivered right now (network error, rate limit, invalid key)
       is queued and retried, so send_value does not raise for it. backfill
       reports rejected values in its response and a notification instead of
-      raising, because the other values were sent.
+      raising, because the other values were sent. When the button raises
+      for rejected values, the log and the notification stay as well: only
+      they name the single values.
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
@@ -101,9 +103,9 @@ rules:
   test-coverage:
     status: done
     comment: >-
-      Every module is above 95 %. The lowest is coordinator.py with 208 of
-      217 statements (95.85 %). CI only enforces 90 % overall
-      (pyproject.toml), so a drop in a single module would not fail the run.
+      Every module is above 95 %. The lowest was coordinator.py at 96.9 %
+      when last assessed. CI only enforces 90 % overall (pyproject.toml), so
+      a drop in a single module would not fail the run.
 
   # Gold
   devices: done
