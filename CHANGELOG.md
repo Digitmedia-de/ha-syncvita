@@ -7,11 +7,16 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 ### Hinzugefügt
 
 - Erklärtexte unter allen Feldern der Optionen, beim Ändern des Kontos und bei der erneuten Anmeldung.
+- README: Anwendungsfälle, alle Felder der Einrichtung mit Herkunft des API-Keys, eine Tabelle der Messarten (Grundeinheit, Bereich, erlaubte Einheiten), beide Aktionen mit allen Feldern, Fehlersuche nach Meldung, Ursache und Lösung sowie ein Abschnitt zum Entfernen.
 
 ### Geändert
 
 - „Export aktiv“, „Letzter Upload aus Apple Health“ und „Gespeicherte Exportwerte“ sind jetzt Diagnose-Entitäten. Automatisch erzeugte Dashboards zeigen sie nicht mehr an; Entity-IDs und Automationen bleiben unverändert.
 - Scheitert das Senden an Syncvita, steht der erste Fehler im Log auf Info statt Warning. Sichtbar bleibt er über den Sensor „Letzter Fehler“ und die Benachrichtigung.
+
+### Behoben
+
+- Der Hinweis bei der Einrichtung und bei der erneuten Anmeldung nannte die Syncvita-App als Fundort des API-Keys. Richtig ist: Der Key wird auf www.syncvita.de erzeugt, die App zeigt ihn nicht an.
 
 ### Entfernt
 

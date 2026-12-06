@@ -37,20 +37,13 @@ rules:
     comment: >-
       No external requirements. The API client is part of the integration
       (api.py).
-  docs-actions:
-    status: todo
-    comment: >-
-      The README section "Aktionen" shows one example per action, but does
-      not say what send_value does or what the fields mean (allowed measures,
-      base unit of value, measured_at being optional, start, measures).
+  docs-actions: done
   docs-conditions:
     status: exempt
     comment: The integration provides no conditions.
   docs-high-level-description: done
   docs-installation-instructions: done
-  docs-removal-instructions:
-    status: todo
-    comment: The README has no section on removing the integration.
+  docs-removal-instructions: done
   docs-triggers:
     status: exempt
     comment: >-
@@ -90,11 +83,7 @@ rules:
       the queue swallows every send error.
   config-entry-unloading: done
   docs-configuration-parameters: done
-  docs-installation-parameters:
-    status: todo
-    comment: >-
-      The README names the two setup fields, but does not say where to get
-      the API key.
+  docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
   log-when-unavailable: done
@@ -138,17 +127,8 @@ rules:
     status: exempt
     comment: Cloud service without physical devices.
   docs-supported-functions: done
-  docs-troubleshooting:
-    status: todo
-    comment: >-
-      The README section "Fehlersuche" lists tools (diagnostics, debug log,
-      the error and queue sensors), but no problems described by symptom,
-      cause and resolution.
-  docs-use-cases:
-    status: todo
-    comment: >-
-      The README lists functions, but no use cases that say what the data is
-      good for in Home Assistant.
+  docs-troubleshooting: done
+  docs-use-cases: done
   dynamic-devices:
     status: exempt
     comment: One fixed service device per config entry.
