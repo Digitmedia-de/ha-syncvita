@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import (
-    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
@@ -59,6 +58,8 @@ from .measures import MEASURES, Measure
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from .models import SyncvitaConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -229,7 +230,9 @@ class SyncvitaConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> SyncvitaOptionsFlow:
+    def async_get_options_flow(
+        config_entry: SyncvitaConfigEntry,
+    ) -> SyncvitaOptionsFlow:
         """Return the options flow."""
         return SyncvitaOptionsFlow()
 
@@ -296,7 +299,7 @@ class SyncvitaConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     @callback
-    def _key_used_elsewhere(self, unique_id: str, entry: ConfigEntry) -> bool:
+    def _key_used_elsewhere(self, unique_id: str, entry: SyncvitaConfigEntry) -> bool:
         other = self.hass.config_entries.async_entry_for_domain_unique_id(
             DOMAIN, unique_id
         )
