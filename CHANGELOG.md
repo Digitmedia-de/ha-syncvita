@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.1.5] – 2026-12-06
+
 ### Geändert
 
 - `syncvita.send_value` bricht jetzt mit einer Fehlermeldung ab, wenn die API den Wert ablehnt. Bisher gab es nur eine Benachrichtigung. Automationen, die die Aktion aufrufen, halten an dieser Stelle an; mit `continue_on_error: true` laufen sie weiter. Ist Syncvita nur nicht erreichbar, kommt der Wert wie bisher ohne Fehler in die Warteschlange.
@@ -64,7 +66,8 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 - Aktionen `syncvita.send_value` und `syncvita.backfill`.
 - Diagnose-Sensoren, Button zum Abarbeiten der Warteschlange, Diagnosedaten ohne Messwerte und Reparaturhinweise für fehlende Sensoren.
 
-[Unreleased]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Digitmedia-de/ha-syncvita/compare/v0.1.1...v0.1.2
