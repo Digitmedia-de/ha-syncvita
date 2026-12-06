@@ -47,8 +47,8 @@ from .measures import MEASURES, Measure, Measurement, measurement_from_states
 from .store import QueuedEntry, SyncvitaStore
 
 if TYPE_CHECKING:
+    from .coordinator import SyncvitaValuesCoordinator
     from .models import SyncvitaConfigEntry
-    from .values import SyncvitaValuesCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 

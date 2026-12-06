@@ -32,8 +32,9 @@ from .const import (
     STALE_AFTER,
     export_unit,
 )
+from .coordinator import SyncvitaValuesCoordinator
 from .entity import SyncvitaExportEntity, device_info
-from .values import VALUE_TYPES, SyncvitaValuesCoordinator, ValueReading, ValueType
+from .values import VALUE_TYPES, ValueReading, ValueType
 
 if TYPE_CHECKING:
     from collections.abc import Callable
