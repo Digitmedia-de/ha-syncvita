@@ -28,3 +28,15 @@ def test_english_matches_strings() -> None:
 
 def test_german_has_same_keys() -> None:
     assert _keys(_load("translations/de.json")) == _keys(_load("strings.json"))
+
+
+def test_every_flow_field_has_a_description() -> None:
+    strings = _load("strings.json")
+    missing = [
+        f"{flow}.{step}.{field}"
+        for flow in ("config", "options")
+        for step, content in strings[flow]["step"].items()
+        for field in content.get("data", {})
+        if field not in content.get("data_description", {})
+    ]
+    assert missing == []

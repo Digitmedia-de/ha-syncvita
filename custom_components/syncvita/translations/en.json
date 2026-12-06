@@ -42,6 +42,9 @@
         "description": "The API key of {name} is no longer valid.",
         "data": {
           "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "New personal Syncvita API key of this person. You find it in the Syncvita app."
         }
       },
       "reconfigure": {
@@ -50,6 +53,10 @@
         "data": {
           "name": "Name of the person",
           "api_key": "API key"
+        },
+        "data_description": {
+          "name": "Used as the title of this entry, e.g. Tim.",
+          "api_key": "Leave empty to keep the current key."
         }
       }
     },
@@ -84,6 +91,14 @@
           "blood_oxygen": "Blood oxygen",
           "blood_sugar": "Blood sugar",
           "hydration": "Hydration"
+        },
+        "data_description": {
+          "weight": "Device class weight, unit kg, g or lb.",
+          "body_fat": "Unit %.",
+          "heart_rate": "Unit bpm.",
+          "blood_oxygen": "Unit %.",
+          "blood_sugar": "Unit mg/dL or mmol/L.",
+          "hydration": "Unit mL or L."
         }
       },
       "sensors_confirm": {
@@ -95,6 +110,10 @@
         "data": {
           "notify_errors": "Show a notification on errors",
           "max_age_hours": "Do not send queued values older than"
+        },
+        "data_description": {
+          "notify_errors": "Shows a notification when Syncvita rejects a value.",
+          "max_age_hours": "Queued values measured longer ago are dropped instead of sent and reported under Repairs. 1 to 720 hours."
         }
       },
       "export": {
@@ -103,6 +122,11 @@
           "read_enabled": "Read the Apple Health export",
           "sleep_enabled": "Sleep",
           "workouts_enabled": "Workouts"
+        },
+        "data_description": {
+          "read_enabled": "Reads the Apple Health data that the Syncvita iPhone app uploads. Turning it off removes these entities.",
+          "sleep_enabled": "Sensor and event for the sleep of the last night.",
+          "workouts_enabled": "Sensors and event for workouts."
         }
       }
     },

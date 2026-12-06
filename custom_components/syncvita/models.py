@@ -9,10 +9,9 @@ from homeassistant.config_entries import ConfigEntry
 
 if TYPE_CHECKING:
     from .api import SyncvitaClient
-    from .coordinator import SyncvitaExportCoordinator
+    from .coordinator import SyncvitaExportCoordinator, SyncvitaValuesCoordinator
     from .sender import SyncvitaSender
     from .store import SyncvitaStore
-    from .values import SyncvitaValuesCoordinator
 
 
 @dataclass(slots=True)

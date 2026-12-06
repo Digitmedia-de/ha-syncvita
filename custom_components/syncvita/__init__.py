@@ -16,13 +16,12 @@ from .const import (
     CONF_WORKOUTS_ENABLED,
     DOMAIN,
 )
-from .coordinator import SyncvitaExportCoordinator
+from .coordinator import SyncvitaExportCoordinator, SyncvitaValuesCoordinator
 from .models import SyncvitaConfigEntry, SyncvitaRuntimeData
 from .repairs import async_delete_issues, async_setup_missing_sensor_checks
 from .sender import SyncvitaSender
 from .services import async_setup_services
 from .store import SyncvitaStore
-from .values import SyncvitaValuesCoordinator
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

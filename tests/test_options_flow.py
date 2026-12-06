@@ -21,7 +21,7 @@ from custom_components.syncvita.const import (
     DOMAIN,
 )
 
-from .conftest import API, API_KEY, make_entry
+from .conftest import API, API_KEY, make_entry, mock_valid_key
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -91,6 +91,12 @@ async def test_options_sensors_invalid_unit(hass: HomeAssistant) -> None:
         flow_id, {"weight": "sensor.scale_stone"}
     )
     assert result["errors"] == {"weight": "invalid_unit"}
+
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"weight": "sensor.scale_weight"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_SENSORS] == {"weight": "sensor.scale_weight"}
 
 
 async def test_options_sensors_shared(hass: HomeAssistant) -> None:
@@ -187,6 +193,14 @@ async def test_reauth_invalid_key(
     assert result["errors"] == {"base": "invalid_auth"}
     assert entry.data[CONF_API_KEY] == API_KEY
 
+    mock_valid_key(aioclient_mock)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_API_KEY: NEW_KEY}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_API_KEY] == NEW_KEY
+
 
 async def test_reauth_key_of_other_person(hass: HomeAssistant) -> None:
     MockConfigEntry(domain=DOMAIN, unique_id=_uid(NEW_KEY)).add_to_hass(hass)
@@ -239,6 +253,14 @@ async def test_reconfigure_new_key_unreachable(
         result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
     )
     assert result["errors"] == {"base": "cannot_connect"}
+
+    mock_valid_key(aioclient_mock)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Tim", CONF_API_KEY: NEW_KEY}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == _uid(NEW_KEY)
 
 
 async def test_reconfigure_key_of_other_person(hass: HomeAssistant) -> None:

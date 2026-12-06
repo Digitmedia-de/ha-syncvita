@@ -1,14 +1,15 @@
-"""Coordinator reading the Apple Health export of one person."""
+"""Coordinators reading the Apple Health export and the stored values of one person."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -31,15 +32,18 @@ from .const import (
     METRIC_WORKOUTS,
     READ_PAUSE_BELOW,
     SCAN_INTERVAL,
+    SENT_REFRESH_DELAY_SECONDS,
     SIGNAL_SENDER_UPDATED,
     WORKOUT_LOOKBACK_DAYS,
 )
+from .values import VALUE_TYPES, ValueReading
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from .models import SyncvitaConfigEntry
     from .store import SyncvitaStore
+    from .values import ValueType
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -433,3 +437,125 @@ class SyncvitaExportCoordinator(DataUpdateCoordinator[ExportData]):
             EVENT_SLEEP_RECORDED, night.event_data(self.config_entry.entry_id)
         )
         self._store.set_last_sleep_night(night.night)
+
+
+def _measured_at(item: Mapping[str, Any], time_fields: tuple[str, ...]) -> datetime:
+    clock = next((item[name] for name in time_fields if item.get(name)), "00:00:00")
+    moment = datetime.combine(
+        date.fromisoformat(str(item["date"])), time.fromisoformat(str(clock))
+    )
+    return moment.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+class SyncvitaValuesCoordinator(DataUpdateCoordinator[dict[str, ValueReading]]):
+    """Poll /stats and load a value type only when its number of entries changed.
+
+    After a value was sent, the sent types are read again right away (without
+    /stats); sends within a few seconds share one such read.
+    """
+
+    config_entry: SyncvitaConfigEntry
+
+    def __init__(
+        self, hass: HomeAssistant, entry: SyncvitaConfigEntry, client: SyncvitaClient
+    ) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {entry.title} values",
+            update_interval=SCAN_INTERVAL,
+            request_refresh_debouncer=Debouncer(
+                hass, _LOGGER, cooldown=SENT_REFRESH_DELAY_SECONDS, immediate=False
+            ),
+        )
+        self._client = client
+        self._sent: set[str] = set()
+
+    async def async_value_sent(self, keys: Iterable[str]) -> None:
+        """Read the sent value types again soon, unless the rate limit is tight."""
+        keys = set(keys)
+        if not keys or self._client.rate_limit.is_below(
+            READ_PAUSE_BELOW, dt_util.utcnow()
+        ):
+            return
+        self._sent |= keys
+        await self.async_request_refresh()
+
+    async def _async_update_data(self) -> dict[str, ValueReading]:
+        now = dt_util.utcnow()
+        if self.data is not None and self._client.rate_limit.is_below(
+            READ_PAUSE_BELOW, now
+        ):
+            _LOGGER.debug("Few API requests left, the sending part goes first")
+            self._sent.clear()
+            return self.data
+        sent, self._sent = self._sent, set()
+        try:
+            if sent and self.data is not None:
+                return await self._async_fetch_sent(sent, now)
+            return await self._async_fetch(now)
+        except SyncvitaAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except SyncvitaError as err:
+            raise UpdateFailed(f"Error talking to Syncvita: {err}") from err
+        except (KeyError, TypeError, ValueError) as err:
+            raise UpdateFailed(f"Unexpected Syncvita data: {err!r}") from err
+
+    async def _async_fetch(self, now: datetime) -> dict[str, ValueReading]:
+        payload = await self._client.async_get_stats()
+        stats = payload.get("data") or {}
+        previous = self.data or {}
+        today = dt_util.now().date()
+        readings: dict[str, ValueReading] = {}
+        for value_type in VALUE_TYPES:
+            total = int((stats.get(value_type.key) or {}).get("total") or 0)
+            if total == 0:
+                continue
+            last = previous.get(value_type.key)
+            if (
+                last is not None
+                and last.total == total
+                and (last.day == today or not value_type.daily)
+                and now - last.fetched < FULL_REFRESH_INTERVAL
+            ):
+                readings[value_type.key] = last
+                continue
+            readings[value_type.key] = await self._async_read(
+                value_type, total, today, now
+            )
+        return readings
+
+    async def _async_fetch_sent(
+        self, sent: set[str], now: datetime
+    ) -> dict[str, ValueReading]:
+        # The old total is kept, so the next /stats poll reads the type once
+        # more; that is cheaper than an extra /stats call now.
+        readings = dict(self.data)
+        today = dt_util.now().date()
+        for value_type in VALUE_TYPES:
+            if value_type.key in sent:
+                last = readings.get(value_type.key)
+                readings[value_type.key] = await self._async_read(
+                    value_type, last.total if last else 0, today, now
+                )
+        return readings
+
+    async def _async_read(
+        self, value_type: ValueType, total: int, today: date, now: datetime
+    ) -> ValueReading:
+        items = await self._client.async_get_values(
+            value_type.path, value_type.params(today)
+        )
+        # Values may come as strings (raw database columns).
+        if value_type.daily:
+            value: float | None = sum(float(item[value_type.field]) for item in items)
+        else:
+            value = float(items[0][value_type.field]) if items else None
+        measured_at = (
+            max(_measured_at(item, value_type.time_fields) for item in items)
+            if items
+            else None
+        )
+        return ValueReading(value, measured_at, total, today, now)

@@ -42,6 +42,9 @@
         "description": "Der API-Key von {name} ist nicht mehr gültig.",
         "data": {
           "api_key": "API-Key"
+        },
+        "data_description": {
+          "api_key": "Neuer persönlicher Syncvita-API-Key dieser Person. Du findest ihn in der Syncvita-App."
         }
       },
       "reconfigure": {
@@ -50,6 +53,10 @@
         "data": {
           "name": "Name der Person",
           "api_key": "API-Key"
+        },
+        "data_description": {
+          "name": "Wird zum Titel dieses Eintrags, z. B. Tim.",
+          "api_key": "Leer lassen, um den bisherigen Key zu behalten."
         }
       }
     },
@@ -84,6 +91,14 @@
           "blood_oxygen": "Blutsauerstoff",
           "blood_sugar": "Blutzucker",
           "hydration": "Trinkmenge"
+        },
+        "data_description": {
+          "weight": "Geräteklasse Gewicht, Einheit kg, g oder lb.",
+          "body_fat": "Einheit %.",
+          "heart_rate": "Einheit bpm.",
+          "blood_oxygen": "Einheit %.",
+          "blood_sugar": "Einheit mg/dL oder mmol/L.",
+          "hydration": "Einheit mL oder L."
         }
       },
       "sensors_confirm": {
@@ -95,6 +110,10 @@
         "data": {
           "notify_errors": "Bei Fehlern Benachrichtigung anzeigen",
           "max_age_hours": "Werte in der Warteschlange nicht mehr senden, wenn älter als"
+        },
+        "data_description": {
+          "notify_errors": "Zeigt eine Benachrichtigung, wenn Syncvita einen Wert ablehnt.",
+          "max_age_hours": "Werte in der Warteschlange, deren Messung länger zurückliegt, werden verworfen statt gesendet und unter Reparaturen gemeldet. 1 bis 720 Stunden."
         }
       },
       "export": {
@@ -103,6 +122,11 @@
           "read_enabled": "Apple-Health-Export lesen",
           "sleep_enabled": "Schlaf",
           "workouts_enabled": "Workouts"
+        },
+        "data_description": {
+          "read_enabled": "Liest die Apple-Health-Daten, die die Syncvita-iPhone-App hochlädt. Ausschalten entfernt diese Entitäten.",
+          "sleep_enabled": "Sensor und Ereignis für den Schlaf der letzten Nacht.",
+          "workouts_enabled": "Sensoren und Ereignis für Workouts."
         }
       }
     },
