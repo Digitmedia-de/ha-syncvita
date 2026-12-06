@@ -11,7 +11,7 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ### Entfernt
 
-- Option „Abfrageintervall“: Die Integration fragt jetzt fest alle 15 Minuten ab. Ein zuvor eingestellter Wert wird beim Update entfernt. Wer ein anderes Intervall braucht, schaltet die automatische Abfrage des Eintrags ab und nutzt `homeassistant.update_entity`.
+- Option „Abfrageintervall“: Die Integration fragt jetzt fest alle 15 Minuten ab. Ein zuvor eingestellter Wert wird beim Update entfernt. Den Weg zu einem eigenen Intervall beschreibt der README unter „Optionen“.
 
 ## [0.1.3] – 2026-10-10
 

@@ -37,7 +37,7 @@ Unter **Konfigurieren** gibt es drei Bereiche:
 - **Senden:** Fehlerbenachrichtigung an/aus (Standard an) und Höchstalter für Werte in der Warteschlange (Standard 72 Stunden).
 - **Apple-Health-Export:** Lesen an/aus, Schlaf und Workouts an/aus.
 
-Abgefragt wird fest alle 15 Minuten, sowohl der Apple-Health-Export als auch die gespeicherten Werte. Wer ein anderes Intervall braucht, schaltet in den Systemoptionen des Eintrags die automatische Abfrage ab und stößt sie per Automation mit `homeassistant.update_entity` an.
+Abgefragt wird fest alle 15 Minuten, sowohl der Apple-Health-Export als auch die gespeicherten Werte. Wer ein anderes Intervall braucht, schaltet in den Systemoptionen des Eintrags die automatische Abfrage ab und ruft per Automation `homeassistant.update_entity` auf. Die beiden Abrufe laufen getrennt: Ein Sensor der gespeicherten Werte als Ziel (z. B. „Gewicht“) liest die gespeicherten Werte neu, eine Entität aus dem Export (z. B. „Letzter Upload aus Apple Health“) den Apple-Health-Export. Die Sensoren des Sende-Teils, der Button und die Ereignis-Entitäten lösen keinen Abruf aus.
 
 Welche Typ-Sensoren aktiv sind, steuerst du wie gewohnt über **Entitäten → aktivieren/deaktivieren**. Standardmäßig aktiv sind Ruhepuls, HRV, Sauerstoffsättigung, Atemfrequenz, VO2max und Schritte heute. Die Sensoren für Schlaf und Workouts schaltest du über die Optionen ein und aus.
 
