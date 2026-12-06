@@ -48,15 +48,13 @@
         }
       },
       "reconfigure": {
-        "title": "Syncvita-Konto ändern",
-        "description": "Lass den API-Key leer, um den bisherigen zu behalten.",
+        "title": "Namen ändern",
+        "description": "Der API-Key lässt sich nicht ändern, denn er ist das Syncvita-Konto dieser Person. Für einen anderen Key entfernst du diesen Eintrag und legst einen neuen an.",
         "data": {
-          "name": "Name der Person",
-          "api_key": "API-Key"
+          "name": "Name der Person"
         },
         "data_description": {
-          "name": "Wird zum Titel dieses Eintrags, z. B. Tim.",
-          "api_key": "Leer lassen, um den bisherigen Key zu behalten."
+          "name": "Wird zum Titel dieses Eintrags, z. B. Tim."
         }
       }
     },

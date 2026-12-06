@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+### Geändert
+
+- **Neu konfigurieren** ändert nur noch den Namen, der API-Key lässt sich dort nicht mehr austauschen. Der Key ist das Syncvita-Konto: Mit einem anderen Key zeigten die Entitäten die Daten eines anderen Kontos, und Werte aus der Warteschlange gingen an dieses. Wer einen falschen Key eingerichtet hat, entfernt den Eintrag und legt ihn neu an. Wird ein Key ungültig, fragt Home Assistant wie bisher über die erneute Anmeldung nach einem neuen.
+
 ## [0.1.5] – 2026-12-06
 
 ### Geändert

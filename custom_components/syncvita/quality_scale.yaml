@@ -150,11 +150,10 @@ rules:
   reconfiguration-flow:
     status: done
     comment: >-
-      A new key is tested before it is saved. Kept on purpose: in Syncvita
-      one key is one account and a key cannot be replaced, so a different
-      key always is a different account. The flow accepts it, the entry
-      takes over its unique ID (see README), and only a key that another
-      entry uses is rejected.
+      The flow changes the name only. In Syncvita one key is one account, so
+      the key cannot be changed here: the entry cannot be pointed at another
+      account. A key that stopped working is replaced in the
+      reauthentication flow.
   repair-issues: done
   stale-devices:
     status: exempt
