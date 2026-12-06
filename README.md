@@ -9,10 +9,17 @@ Diese Integration sendet neue Messwerte aus Home Assistant (z. B. Waage, Pulsoxi
 - **Ereignisse:** `syncvita_workout_finished` und `syncvita_sleep_recorded` für Automationen, zusätzlich als Ereignis-Entitäten.
 - **Aktionen:** `syncvita.send_value` und `syncvita.backfill`.
 
+## Anwendungsfälle
+
+- **Messwerte ohne Hersteller-App in Apple Health bringen:** Waage, Pulsoximeter oder Trinkflasche hängen schon an Home Assistant. Die Integration reicht jede neue Messung an Syncvita weiter, und die Syncvita-iPhone-App trägt sie in Apple Health ein.
+- **Apple-Health-Daten in Automationen nutzen:** nach einem Workout die Lüftung im Bad hochfahren, nach einer kurzen Nacht die Morgenroutine anpassen oder abends ans Trinken erinnern, solange „Trinkmenge heute“ unter dem eigenen Ziel liegt.
+- **Gesundheitswerte neben den übrigen Daten des Haushalts sehen:** Gewicht, Ruhepuls, HRV oder Schlafdauer stehen als Sensoren bereit, für Dashboards und den Verlauf.
+- **Mehrere Personen sauber trennen:** Jede Person bekommt einen eigenen Eintrag und ein eigenes Gerät. Eine gemeinsame Waage kann ihre Messung per Automation und `syncvita.send_value` an die richtige Person schicken.
+
 ## Voraussetzungen
 
 - Home Assistant 2026.3 oder neuer
-- Ein Syncvita-API-Key pro Person
+- Ein Syncvita-API-Key pro Person (woher er kommt, steht unter [Felder der Einrichtung](#felder-der-einrichtung))
 - Für den Lese-Teil: in der Syncvita-iPhone-App freigegebener Apple-Health-Export
 
 ## Installation über HACS
@@ -28,6 +35,29 @@ Diese Integration sendet neue Messwerte aus Home Assistant (z. B. Waage, Pulsoxi
 3. Optional pro Messart einen Sensor wählen. Bleiben alle Felder leer, sendest du Werte nur über die Aktion `syncvita.send_value` (z. B. aus Automatisierungen). Sensoren mit falscher Einheit werden abgelehnt; Syncvita-eigene Sensoren werden nicht angeboten, damit keine Kreisläufe entstehen.
 
 Für eine zweite Person die Integration einfach noch einmal hinzufügen.
+
+### Felder der Einrichtung
+
+| Feld | Bedeutung und Herkunft |
+| --- | --- |
+| Name der Person | Frei wählbar, z. B. der Vorname. Wird zum Titel des Eintrags und zum Namen des Geräts („Syncvita <Name>“). |
+| API-Key | Der persönliche Syncvita-Key der Person (30 Zeichen). Du erzeugst ihn auf [www.syncvita.de](https://www.syncvita.de) über **API Key generieren**. Die Website zeigt ihn nur einmal an, und die iPhone-App zeigt ihn nicht im Klartext. Bewahre ihn deshalb auf, z. B. im Passwortmanager. |
+| Gewicht, Körperfett, Herzfrequenz, Blutsauerstoff, Blutzucker, Trinkmenge | Je ein Sensor aus Home Assistant, dessen neue Werte gesendet werden. Alle Felder sind optional. Welche Einheiten ein Sensor haben darf, steht unter [Messarten](#messarten). |
+
+Trage denselben Key ein, der in der Syncvita-iPhone-App der Person hinterlegt ist. Der Key ist zugleich das Konto: Nur mit demselben Key landen die gesendeten Werte im Apple Health dieser Person, und nur dann sieht Home Assistant ihren Apple-Health-Export.
+
+### Messarten
+
+| Messart | Schlüssel | Grundeinheit | Erlaubter Bereich | Einheiten, die ein Sensor haben darf |
+| --- | --- | --- | --- | --- |
+| Gewicht | `weight` | kg | 0–500 | kg, g, lb, lbs |
+| Körperfett | `body_fat` | % | 0–100 | % |
+| Herzfrequenz | `heart_rate` | bpm | 20–300 | bpm, beats/min |
+| Blutsauerstoff | `blood_oxygen` | % | 0–100 | % |
+| Blutzucker | `blood_sugar` | mg/dL | 10–600 | mg/dL, mmol/L |
+| Trinkmenge | `hydration` | mL | 0–10000 | mL, L |
+
+Sensorwerte rechnet die Integration in die Grundeinheit um (g in kg, mmol/L in mg/dL, L in mL). Pfund überträgt sie unverändert als Pfund. Werte außerhalb des Bereichs sendet sie nicht.
 
 ## Optionen
 
@@ -84,6 +114,17 @@ automation:
 
 ## Aktionen
 
+### `syncvita.send_value` (Wert senden)
+
+Sendet einen einzelnen Wert an Syncvita, unabhängig von der Sensor-Zuordnung. Gedacht für Automationen, manuelle Einträge und Tests.
+
+| Feld | Pflicht | Bedeutung |
+| --- | --- | --- |
+| `config_entry_id` | ja | Der Syncvita-Eintrag der Person, an die gesendet wird. In der Oberfläche wählst du die Person aus einer Liste. |
+| `measure` | ja | Die Messart: einer der Schlüssel aus der Tabelle [Messarten](#messarten). |
+| `value` | ja | Der Wert in der Grundeinheit der Messart, z. B. Gewicht in kg und Trinkmenge in mL. Er muss im erlaubten Bereich liegen. |
+| `measured_at` | nein | Zeitpunkt der Messung. Ohne Angabe gilt der Moment des Aufrufs. Eine Zeit ohne Zeitzone gilt als Ortszeit von Home Assistant. |
+
 ```yaml
 action: syncvita.send_value
 data:
@@ -92,6 +133,18 @@ data:
   value: 80.4
   measured_at: "2026-10-10 07:15:00"
 ```
+
+Die Aktion gibt nichts zurück. Sie bricht mit einer Fehlermeldung ab, wenn der Eintrag nicht geladen ist oder der Wert außerhalb des Bereichs liegt. Ist Syncvita nicht erreichbar, kommt der Wert in die Warteschlange und geht später raus. Lehnt die API den Wert ab, endet die Aktion trotzdem ohne Fehler; du erfährst es nur über die Benachrichtigung und das Log. Derselbe Wert mit demselben Messzeitpunkt wird nur einmal gesendet.
+
+### `syncvita.backfill` (Nachholen)
+
+Liest die Historie der zugeordneten Sensoren aus dem Recorder und sendet alle Werte, die noch nicht gesendet wurden. Damit holst du Messungen nach, die während eines Ausfalls von Home Assistant eingetroffen sind oder vor der Einrichtung liegen.
+
+| Feld | Pflicht | Bedeutung |
+| --- | --- | --- |
+| `config_entry_id` | ja | Der Syncvita-Eintrag der Person, an die gesendet wird. |
+| `start` | ja | Erster Tag, der gelesen wird (ab 0 Uhr Ortszeit). Weiter zurück als die Aufbewahrungszeit des Recorders reicht die Historie nicht. |
+| `measures` | nein | Liste von Messarten, auf die sich das Nachholen beschränkt. Ohne Angabe sind es alle zugeordneten. Messarten ohne zugeordneten Sensor werden übergangen. |
 
 ```yaml
 action: syncvita.backfill
@@ -102,7 +155,17 @@ data:
 response_variable: ergebnis
 ```
 
-`backfill` liest die Historie der zugeordneten Sensoren aus dem Recorder, wendet dieselben Regeln wie beim Live-Senden an, überspringt bereits Gesendetes und gibt `sent`, `skipped` und `failed` zurück.
+Für die Historie gelten dieselben Regeln wie beim Live-Senden (Einheit, Bereich, nur geänderte Werte). Auf Wunsch gibt die Aktion eine Antwort zurück:
+
+| Feld der Antwort | Bedeutung |
+| --- | --- |
+| `sent` | Anzahl der gesendeten Werte |
+| `skipped` | Anzahl der Werte, die schon früher gesendet wurden |
+| `failed` | Anzahl der Werte, die Syncvita abgelehnt hat |
+
+Ist Syncvita nicht erreichbar, bricht die Aktion mit einer Fehlermeldung ab. Nichts kommt dabei in die Warteschlange, du kannst sie gefahrlos erneut aufrufen.
+
+Die `config_entry_id` findest du am einfachsten in den **Entwicklerwerkzeugen → Aktionen**: Person auswählen und in den YAML-Modus wechseln.
 
 ## Datenschutz und Recorder
 
@@ -146,7 +209,117 @@ Diagnosedaten enthalten nur Typnamen, Anzahlen und Zeitpunkte, keine Messwerte u
 
 ## Fehlersuche
 
-- Diagnose herunterladen: **Geräte & Dienste → Syncvita → ⋮ → Diagnose herunterladen**.
+<details>
+<summary><strong>„Der API-Key ist ungültig.“ oder Home Assistant verlangt eine erneute Anmeldung</strong></summary>
+
+**Ursache:** Syncvita kennt den Key nicht. Meist ist er unvollständig kopiert, oder das Konto wurde samt Key gelöscht.
+
+**Lösung:**
+
+1. Den Key noch einmal vollständig einfügen: 30 Zeichen, ohne Leerzeichen davor oder dahinter.
+2. Ist der Key verloren oder gelöscht, auf [www.syncvita.de](https://www.syncvita.de) einen neuen erzeugen. Ein neuer Key ist ein neues, leeres Konto. Trage ihn deshalb auch in der Syncvita-iPhone-App ein.
+
+</details>
+
+<details>
+<summary><strong>„Syncvita ist nicht erreichbar.“</strong></summary>
+
+**Ursache:** Home Assistant erreicht `api.syncvita.de` nicht, z. B. wegen fehlender Internetverbindung, DNS-Filter oder Firewall. Dieselbe Meldung erscheint, wenn Syncvita den Anschluss vorübergehend sperrt: Nach zehn Versuchen mit ungültigem Key innerhalb von 15 Minuten lehnt die API alle Anfragen dieser IP-Adresse für 15 Minuten ab, auch mit richtigem Key.
+
+**Lösung:** Verbindung des Home-Assistant-Rechners prüfen und die Eingabe wiederholen. Nach mehreren Fehlversuchen 15 Minuten warten. Besteht der Eintrag schon, versucht die Integration es von selbst weiter.
+
+</details>
+
+<details>
+<summary><strong>„Dieser API-Key ist bereits eingerichtet.“</strong></summary>
+
+**Ursache:** Ein anderer Eintrag verwendet diesen Key schon. Jeder Key gehört zu genau einer Person.
+
+**Lösung:** Für eine weitere Person einen eigenen Key erzeugen. Um nur den Namen eines Eintrags zu ändern, beim Eintrag **⋮ → Neu konfigurieren** wählen.
+
+</details>
+
+<details>
+<summary><strong>„Dieser Sensor hat eine nicht unterstützte Einheit.“</strong></summary>
+
+**Ursache:** Der gewählte Sensor liefert eine Einheit, die sich für diese Messart nicht umrechnen lässt, oder gar keine.
+
+**Lösung:** Einen Sensor mit einer Einheit aus der Tabelle [Messarten](#messarten) wählen. Fehlt dem Sensor nur die Einheit, hilft ein Template-Sensor, der sie ergänzt.
+
+</details>
+
+<details>
+<summary><strong>Die Apple-Health-Entitäten sind „Nicht verfügbar“, „Export aktiv“ steht auf aus</strong></summary>
+
+**Ursache:** Für diesen Key ist in der Syncvita-iPhone-App kein Apple-Health-Export freigegeben, oder die App verwendet einen anderen Key als Home Assistant.
+
+**Lösung:**
+
+1. In der iPhone-App den Apple-Health-Export einschalten und die gewünschten Typen freigeben.
+2. Prüfen, dass App und Home Assistant denselben Key verwenden.
+3. Bis zu eine Stunde warten oder den Eintrag neu laden: Die Freigabe wird nur stündlich gelesen.
+
+Fehlen die Export-Entitäten ganz, ist unter **Konfigurieren → Apple-Health-Export** das Lesen ausgeschaltet. Fehlt ein einzelner Typ, gibt es dafür noch keine Werte, oder der Sensor ist unter **Entitäten** deaktiviert.
+
+</details>
+
+<details>
+<summary><strong>Werte kommen nicht an, „Warteschlange“ ist größer als 0</strong></summary>
+
+**Ursache:** Syncvita war beim Senden nicht erreichbar, oder das Anfragelimit des Keys ist fast erschöpft. Nach einem fehlgeschlagenen Versuch nennt „Letzter Fehler“ den Grund und das Attribut `http_status` den Statuscode.
+
+**Lösung:** In der Regel nichts tun: Die Integration versucht es nach 1, 2, 5, 15, 30 und danach alle 60 Minuten erneut, bei erschöpftem Limit, sobald es sich erneuert. Der Button „Warteschlange jetzt senden“ stößt den Versuch sofort an. „Verbleibende API-Anfragen“ (standardmäßig deaktiviert) zeigt, ob das Limit der Grund ist.
+
+</details>
+
+<details>
+<summary><strong>Reparaturhinweis „Syncvita hat alte Werte von … verworfen“</strong></summary>
+
+**Ursache:** Werte lagen länger in der Warteschlange als das eingestellte Höchstalter (Standard 72 Stunden) und wurden nicht mehr gesendet.
+
+**Lösung:** Mit `syncvita.backfill` und einem Startdatum vor dem Ausfall nachholen. Wer längere Ausfälle überbrücken will, erhöht das Höchstalter unter **Konfigurieren → Senden**.
+
+</details>
+
+<details>
+<summary><strong>Benachrichtigung „Syncvita hat den Wert … abgelehnt“</strong></summary>
+
+**Ursache:** Die API hat den Wert geprüft und zurückgewiesen. Der Grund steht in der Benachrichtigung und im Log. Abgelehnte Werte werden nicht erneut gesendet.
+
+**Lösung:** Den Wert des Sensors auf Plausibilität prüfen. War er richtig, mit `syncvita.send_value` von Hand nachreichen.
+
+</details>
+
+<details>
+<summary><strong>Eine Messung fehlt in Syncvita, obwohl kein Fehler angezeigt wird</strong></summary>
+
+**Ursache:** Die Integration sendet nur, wenn sich der Zustand des Sensors ändert. Sie sendet nicht, wenn der Sensor zweimal exakt denselben Wert meldet, wenn der Wert außerhalb des erlaubten Bereichs liegt (Warnung im Log) oder wenn Home Assistant zum Zeitpunkt der Messung nicht lief.
+
+**Lösung:** Nach einem Ausfall `syncvita.backfill` aufrufen. Einen einzelnen Wert reichst du mit `syncvita.send_value` nach.
+
+</details>
+
+<details>
+<summary><strong>Reparaturhinweis „Syncvita-Sensor von … fehlt“</strong></summary>
+
+**Ursache:** Ein zugeordneter Sensor existiert nicht mehr, z. B. nach dem Entfernen eines Geräts oder einer Umbenennung der Entity-ID.
+
+**Lösung:** Den Reparaturhinweis öffnen und einen Ersatz-Sensor wählen. Bleibt das Feld leer, wird diese Messart nicht mehr gesendet.
+
+</details>
+
+<details>
+<summary><strong>Werte stehen in Syncvita, aber nicht in Apple Health</strong></summary>
+
+**Ursache:** In Apple Health trägt die Syncvita-iPhone-App die Werte ein, nicht Home Assistant. Die App hat die neuen Werte noch nicht abgeholt.
+
+**Lösung:** Die Syncvita-App auf dem iPhone öffnen und den Abgleich abwarten. Prüfen, dass die App denselben Key verwendet und in Apple Health schreiben darf.
+
+</details>
+
+Hilfsmittel für alles Weitere:
+
+- Diagnose herunterladen: **Geräte & Dienste → Syncvita → ⋮ → Diagnose herunterladen**. Sie enthält keine Messwerte und keinen API-Key.
 - Ausführliches Log:
 
   ```yaml
@@ -155,8 +328,18 @@ Diagnosedaten enthalten nur Typnamen, Anzahlen und Zeitpunkte, keine Messwerte u
       custom_components.syncvita: debug
   ```
 
-- „Letzter Fehler“ und „Warteschlange“ zeigen, ob gerade etwas hängt. Der Button „Warteschlange jetzt senden“ stößt das Senden sofort an.
-- Bei ungültigem Key startet Home Assistant automatisch die erneute Anmeldung.
+## Entfernen
+
+1. **Einstellungen → Geräte & Dienste → Syncvita** öffnen und beim Eintrag der Person **⋮ → Löschen** wählen. Bei mehreren Personen für jeden Eintrag einzeln.
+2. Wird die Integration gar nicht mehr gebraucht: in HACS bei „Syncvita“ **⋮ → Entfernen** wählen und Home Assistant neu starten.
+
+Mit dem Eintrag verschwinden das Gerät, seine Entitäten, offene Reparaturhinweise und der lokale Speicher der Integration. Werte, die noch in der Warteschlange lagen, gehen dabei verloren. Auch die Liste der bereits gesendeten Werte ist danach weg: Nach einer erneuten Einrichtung würde `syncvita.backfill` frühere Werte ein zweites Mal senden, und Syncvita speichert sie dann doppelt.
+
+Nicht entfernt wird:
+
+- **Die Daten bei Syncvita und der API-Key.** Der Key bleibt gültig, die iPhone-App arbeitet weiter. Gespeicherte Daten löschst du in der Syncvita-App oder auf [www.syncvita.de](https://www.syncvita.de) unter **Daten verwalten**; dort lässt sich auch der Key samt allen Daten löschen.
+- **Der bisherige Verlauf im Recorder.** Er läuft mit der normalen Aufbewahrungszeit aus oder lässt sich mit `recorder.purge_entities` sofort löschen.
+- **Eigene Automationen und Einstellungen**, die Syncvita-Entitäten, -Ereignisse oder -Aktionen verwenden, sowie ein `recorder`-Ausschluss aus dem Abschnitt [Datenschutz und Recorder](#datenschutz-und-recorder).
 
 ## Lizenz
 
