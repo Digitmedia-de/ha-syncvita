@@ -141,14 +141,20 @@ def flow_sensors(hass: HomeAssistant) -> None:
     )
 
 
-@pytest.fixture
-def valid_key(aioclient_mock: AiohttpClientMocker) -> None:
-    """A key that passes /stats with the export enabled."""
+def mock_valid_key(aioclient_mock: AiohttpClientMocker) -> None:
+    """Replace all mocked requests by a key that passes with the export enabled."""
+    aioclient_mock.clear_requests()
     aioclient_mock.get(f"{API}/stats", json={"success": True, "data": {}})
     aioclient_mock.get(
         f"{API}/health-export/settings",
         json={"success": True, "data": {"enabled": True, "types": []}},
     )
+
+
+@pytest.fixture
+def valid_key(aioclient_mock: AiohttpClientMocker) -> None:
+    """A key that passes /stats with the export enabled."""
+    mock_valid_key(aioclient_mock)
 
 
 def entity_id_for(

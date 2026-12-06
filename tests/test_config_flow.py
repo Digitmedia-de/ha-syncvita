@@ -24,7 +24,7 @@ from custom_components.syncvita.const import (
     DOMAIN,
 )
 
-from .conftest import API, API_KEY, make_entry
+from .conftest import API, API_KEY, make_entry, mock_valid_key
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -48,6 +48,15 @@ async def _to_sensor_step(hass: HomeAssistant) -> dict[str, Any]:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], ACCOUNT)
     assert result["step_id"] == "sensors"
     return result
+
+
+async def _finish(hass: HomeAssistant, flow_id: str) -> None:
+    """Submit the account again and finish the flow without sensors."""
+    result = await hass.config_entries.flow.async_configure(flow_id, ACCOUNT)
+    assert result["step_id"] == "sensors"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == UNIQUE_ID
 
 
 @pytest.mark.usefixtures("valid_key")
@@ -134,6 +143,9 @@ async def test_export_settings_unauthorized(
     assert result["step_id"] == "user"
     assert result["errors"] == {"base": "invalid_auth"}
 
+    mock_valid_key(aioclient_mock)
+    await _finish(hass, result["flow_id"])
+
 
 @pytest.mark.parametrize(
     ("mock_kwargs", "error"),
@@ -168,17 +180,13 @@ async def test_user_errors_and_recovery(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}
 
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(f"{API}/stats", json={"success": True})
-    aioclient_mock.get(
-        f"{API}/health-export/settings",
-        json={"success": True, "data": {"enabled": True}},
-    )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], ACCOUNT)
-    assert result["step_id"] == "sensors"
+    mock_valid_key(aioclient_mock)
+    await _finish(hass, result["flow_id"])
 
 
-async def test_unexpected_exception(hass: HomeAssistant) -> None:
+async def test_unexpected_exception(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
     with patch(
         "custom_components.syncvita.config_flow.SyncvitaClient.async_get_stats",
         side_effect=RuntimeError("boom"),
@@ -190,6 +198,9 @@ async def test_unexpected_exception(hass: HomeAssistant) -> None:
             result["flow_id"], ACCOUNT
         )
     assert result["errors"] == {"base": "unknown"}
+
+    mock_valid_key(aioclient_mock)
+    await _finish(hass, result["flow_id"])
 
 
 async def test_already_configured(hass: HomeAssistant) -> None:
@@ -231,6 +242,12 @@ async def test_invalid_unit(
         },
     )
     assert result["errors"] == {"weight": "invalid_unit", "body_fat": "invalid_unit"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"weight": "sensor.scale_weight"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"][CONF_SENSORS] == {"weight": "sensor.scale_weight"}
 
 
 @pytest.mark.usefixtures("valid_key")
