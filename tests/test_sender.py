@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -276,6 +277,36 @@ async def test_server_error_queues_and_bulk_retries(
     assert runtime.store.sent_count == 1
     assert runtime.sender.last_error is None
     dismiss.assert_called()
+
+
+async def test_outage_and_recovery_are_logged_once_at_info(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    aioclient_mock.post(f"{API}/weight", status=500, json={})
+    await setup_integration(hass, mock_config_entry)
+    with caplog.at_level(logging.DEBUG, logger="custom_components.syncvita.sender"):
+        await _set(hass, "sensor.scale_weight", "81.0", WEIGHT_ATTRS)
+        aioclient_mock.clear_requests()
+        aioclient_mock.post(f"{API}/bulk", status=500, json={})
+        await _tick(hass, freezer, 61)
+        aioclient_mock.clear_requests()
+        aioclient_mock.post(f"{API}/bulk", status=201, json=OK)
+        await _tick(hass, freezer, 121)
+    assert mock_config_entry.runtime_data.sender.last_error is None
+    records = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.syncvita.sender"
+    ]
+    failures = [r.levelno for r in records if "failed" in r.getMessage()]
+    assert failures == [logging.INFO, logging.DEBUG]
+    recoveries = [r.levelno for r in records if "works again" in r.getMessage()]
+    assert recoveries == [logging.INFO]
+    assert not [r for r in records if r.levelno >= logging.WARNING]
 
 
 async def test_backoff_increases(

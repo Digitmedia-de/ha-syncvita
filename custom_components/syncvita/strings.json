@@ -160,7 +160,6 @@
       "sleep_last_night": { "name": "Sleep last night" },
       "last_workout": { "name": "Last workout" },
       "workouts_today": { "name": "Workouts today" },
-      "value_weight": { "name": "Weight" },
       "value_body_fat": { "name": "Body fat" },
       "value_heart_rate": { "name": "Heart rate" },
       "value_blood_oxygen": { "name": "Blood oxygen" },

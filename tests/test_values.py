@@ -85,6 +85,22 @@ async def _refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
+async def test_weight_is_named_by_its_device_class(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await _setup(hass, aioclient_mock, mock_config_entry, freezer)
+
+    weight = _state(hass, entity_registry, mock_config_entry, "weight")
+    entity = entity_registry.async_get(weight.entity_id)
+    assert entity is not None
+    assert entity.translation_key is None
+    assert weight.name == "Syncvita Tim Weight"
+
+
 async def test_value_sensors(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

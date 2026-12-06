@@ -38,9 +38,10 @@ rules:
     status: todo
     comment: >-
       data_description is missing for the steps reauth_confirm and
-      reconfigure and for the options steps sensors, sending and export. The
-      user step asks for a name and stores it in entry.data, although it is
-      not needed to connect (core flags name fields in a config flow).
+      reconfigure and for the options steps sensors, sending and export.
+      Kept on purpose: the user step asks for a name, which core flags in a
+      config flow. The API returns no name, and the name tells the persons
+      apart.
   config-flow-test-coverage:
     status: todo
     comment: >-
@@ -114,13 +115,7 @@ rules:
       the API key.
   entity-unavailable: done
   integration-owner: done
-  log-when-unavailable:
-    status: todo
-    comment: >-
-      Reading follows the rule: the coordinators raise UpdateFailed, which
-      logs the outage once and the recovery once. The sending part also logs
-      the first failure once and the recovery once, but the failure at
-      warning level instead of info (SyncvitaSender._async_report_error).
+  log-when-unavailable: done
   parallel-updates: done
   reauthentication-flow:
     status: done
@@ -173,21 +168,15 @@ rules:
   dynamic-devices:
     status: exempt
     comment: One fixed service device per config entry.
-  entity-category:
-    status: todo
-    comment: >-
-      The sender sensors and the button are diagnostic. Still to decide:
-      last_upload, stored_values and export_active describe the export
-      itself and have no category.
+  entity-category: done
   entity-device-class: done
   entity-disabled-by-default: done
   entity-translations:
-    status: todo
+    status: done
     comment: >-
-      All known entities use translation keys. Export types that are not in
-      KNOWN_METRICS get a generated English name in Python
-      (SyncvitaMetricSensor), and value_weight only repeats the name of the
-      weight device class.
+      Kept on purpose: export types that are not in KNOWN_METRICS get a
+      generated English name in Python (SyncvitaMetricSensor), because they
+      cannot be translated in advance.
   exception-translations:
     status: todo
     comment: >-

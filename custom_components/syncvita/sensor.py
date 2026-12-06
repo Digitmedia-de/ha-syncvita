@@ -105,7 +105,6 @@ SENDER_SENSORS: tuple[SyncvitaSenderSensorDescription, ...] = (
 VALUE_SENSORS: dict[str, SensorEntityDescription] = {
     "weight": SensorEntityDescription(
         key="weight",
-        translation_key="value_weight",
         device_class=SensorDeviceClass.WEIGHT,
         native_unit_of_measurement=UnitOfMass.KILOGRAMS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -290,6 +289,7 @@ class SyncvitaLastUploadSensor(SyncvitaExportEntity, SensorEntity):
     """Time of the last upload from the iPhone app."""
 
     _attr_translation_key = "last_upload"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _unrecorded_attributes = frozenset({"age_minutes"})
 
@@ -315,6 +315,7 @@ class SyncvitaStoredValuesSensor(SyncvitaExportEntity, SensorEntity):
     """Number of stored export values over all types."""
 
     _attr_translation_key = "stored_values"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
     _unrecorded_attributes = frozenset({"counts"})
 

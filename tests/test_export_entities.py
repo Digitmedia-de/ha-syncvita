@@ -7,7 +7,7 @@ from datetime import timedelta
 import json
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
 from homeassistant.helpers import entity_registry as er
 import pytest
 
@@ -86,6 +86,32 @@ async def test_status_entities(
     )
     assert stored.state == str(expected)
     assert stored.attributes["counts"]["step_count"] == 9012
+
+
+@pytest.mark.parametrize(
+    ("platform", "key"),
+    [
+        ("binary_sensor", "export_active"),
+        ("sensor", "last_upload"),
+        ("sensor", "stored_values"),
+    ],
+)
+async def test_status_entities_are_diagnostic(  # noqa: PLR0917
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    export_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+    platform: str,
+    key: str,
+) -> None:
+    await _setup(hass, aioclient_mock, export_config_entry, freezer)
+
+    entity = entity_registry.async_get(
+        entity_id_for(entity_registry, export_config_entry, platform, key)
+    )
+    assert entity is not None
+    assert entity.entity_category is EntityCategory.DIAGNOSTIC
 
 
 async def test_metric_sensors(
