@@ -48,6 +48,20 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _auth_failed() -> ConfigEntryAuthFailed:
+    return ConfigEntryAuthFailed(
+        translation_domain=DOMAIN, translation_key="auth_failed"
+    )
+
+
+def _update_failed(translation_key: str, error: str) -> UpdateFailed:
+    return UpdateFailed(
+        translation_domain=DOMAIN,
+        translation_key=translation_key,
+        translation_placeholders={"error": error},
+    )
+
+
 def parse_api_timestamp(value: Any) -> datetime | None:
     """Parse an API timestamp like '2026-10-10 06:12:03' (UTC)."""
     if not isinstance(value, str) or not value:
@@ -298,13 +312,13 @@ class SyncvitaExportCoordinator(DataUpdateCoordinator[ExportData]):
         try:
             data = await self._async_fetch(now)
         except SyncvitaAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise _auth_failed() from err
         except SyncvitaExportDisabledError:
             data = self._export_disabled()
         except SyncvitaError as err:
-            raise UpdateFailed(f"Error talking to Syncvita: {err}") from err
+            raise _update_failed("update_failed", str(err)) from err
         except (KeyError, TypeError, ValueError) as err:
-            raise UpdateFailed(f"Unexpected export data: {err!r}") from err
+            raise _update_failed("unexpected_data", repr(err)) from err
         async_dispatcher_send(
             self.hass, SIGNAL_SENDER_UPDATED.format(self.config_entry.entry_id)
         )
@@ -497,11 +511,11 @@ class SyncvitaValuesCoordinator(DataUpdateCoordinator[dict[str, ValueReading]]):
                 return await self._async_fetch_sent(sent, now)
             return await self._async_fetch(now)
         except SyncvitaAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise _auth_failed() from err
         except SyncvitaError as err:
-            raise UpdateFailed(f"Error talking to Syncvita: {err}") from err
+            raise _update_failed("update_failed", str(err)) from err
         except (KeyError, TypeError, ValueError) as err:
-            raise UpdateFailed(f"Unexpected Syncvita data: {err!r}") from err
+            raise _update_failed("unexpected_data", repr(err)) from err
 
     async def _async_fetch(self, now: datetime) -> dict[str, ValueReading]:
         payload = await self._client.async_get_stats()

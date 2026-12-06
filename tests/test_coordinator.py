@@ -11,6 +11,8 @@ import aiohttp
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -362,18 +364,28 @@ async def test_auth_error_starts_reauth(
     await setup_integration(hass, export_config_entry)
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert [flow["context"]["source"] for flow in flows] == [SOURCE_REAUTH]
+    error = export_config_entry.runtime_data.coordinator.last_exception
+    assert isinstance(error, ConfigEntryAuthFailed)
+    assert error.translation_key == "auth_failed"
+    assert str(error).startswith("The Syncvita API key is no longer valid")
 
 
 @pytest.mark.parametrize(
-    "metrics_mock",
+    ("metrics_mock", "expected"),
     [
-        {"exc": aiohttp.ClientError()},
-        {
-            "json": {
-                "success": True,
-                "data": {"enabled": True, "metrics": [{"count": 3}]},
-            }
-        },
+        (
+            {"exc": aiohttp.ClientError()},
+            ("update_failed", "Error talking to Syncvita: "),
+        ),
+        (
+            {
+                "json": {
+                    "success": True,
+                    "data": {"enabled": True, "metrics": [{"count": 3}]},
+                }
+            },
+            ("unexpected_data", "Unexpected data from Syncvita: KeyError"),
+        ),
     ],
 )
 async def test_update_failed(
@@ -381,6 +393,7 @@ async def test_update_failed(
     aioclient_mock: AiohttpClientMocker,
     export_config_entry: MockConfigEntry,
     metrics_mock: dict[str, Any],
+    expected: tuple[str, str],
 ) -> None:
     mock_values_api(aioclient_mock)
     aioclient_mock.get(f"{API}/health-export/metrics", **metrics_mock)
@@ -388,6 +401,9 @@ async def test_update_failed(
     coordinator = export_config_entry.runtime_data.coordinator
     assert coordinator is not None
     assert coordinator.last_update_success is False
+    error = coordinator.last_exception
+    assert isinstance(error, UpdateFailed)
+    assert (error.translation_key, str(error)[: len(expected[1])]) == expected
 
 
 async def test_low_rate_limit_pauses_reading(

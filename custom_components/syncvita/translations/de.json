@@ -231,6 +231,15 @@
     },
     "send_failed": {
       "message": "Senden an Syncvita fehlgeschlagen: {error}"
+    },
+    "auth_failed": {
+      "message": "Der Syncvita-API-Key ist nicht mehr gültig."
+    },
+    "update_failed": {
+      "message": "Fehler bei der Verbindung zu Syncvita: {error}"
+    },
+    "unexpected_data": {
+      "message": "Unerwartete Daten von Syncvita: {error}"
     }
   },
   "issues": {
