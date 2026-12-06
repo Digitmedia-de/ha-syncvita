@@ -356,7 +356,7 @@ class SyncvitaSender:
     def _async_report_error(self, err: SyncvitaError) -> None:
         message = (str(err) or type(err).__name__)[:255]
         if self.last_error is None:
-            _LOGGER.warning(
+            _LOGGER.info(
                 "Sending to Syncvita failed (HTTP %s): %s", err.status, message
             )
         else:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.const import EntityCategory
 
 from .entity import SyncvitaExportEntity
 
@@ -32,6 +33,7 @@ class SyncvitaExportActiveBinarySensor(SyncvitaExportEntity, BinarySensorEntity)
     """On while the person shares the Apple Health export."""
 
     _attr_translation_key = "export_active"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: SyncvitaExportCoordinator) -> None:
         """Initialize the binary sensor."""
