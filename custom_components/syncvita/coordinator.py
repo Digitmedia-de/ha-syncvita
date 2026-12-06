@@ -21,10 +21,8 @@ from .api import (
     SyncvitaExportDisabledError,
 )
 from .const import (
-    CONF_SCAN_INTERVAL,
     CONF_SLEEP_ENABLED,
     CONF_WORKOUTS_ENABLED,
-    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     EVENT_SLEEP_RECORDED,
     EVENT_WORKOUT_FINISHED,
@@ -32,6 +30,7 @@ from .const import (
     METRIC_SLEEP,
     METRIC_WORKOUTS,
     READ_PAUSE_BELOW,
+    SCAN_INTERVAL,
     SIGNAL_SENDER_UPDATED,
     WORKOUT_LOOKBACK_DAYS,
 )
@@ -248,9 +247,7 @@ class SyncvitaExportCoordinator(DataUpdateCoordinator[ExportData]):
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} {entry.title}",
-            update_interval=timedelta(
-                minutes=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            update_interval=SCAN_INTERVAL,
         )
         self._client = client
         self._store = store

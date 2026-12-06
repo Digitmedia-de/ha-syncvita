@@ -47,17 +47,13 @@ from .const import (
     CONF_MAX_AGE_HOURS,
     CONF_NOTIFY_ERRORS,
     CONF_READ_ENABLED,
-    CONF_SCAN_INTERVAL,
     CONF_SENSORS,
     CONF_SLEEP_ENABLED,
     CONF_WORKOUTS_ENABLED,
     DEFAULT_MAX_AGE_HOURS,
     DEFAULT_NOTIFY_ERRORS,
-    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_MAX_AGE_HOURS,
-    MAX_SCAN_INTERVAL,
-    MIN_SCAN_INTERVAL,
 )
 from .measures import MEASURES, Measure
 
@@ -91,15 +87,6 @@ SENDING_SCHEMA = vol.Schema(
 EXPORT_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_READ_ENABLED): BooleanSelector(),
-        vol.Required(CONF_SCAN_INTERVAL): NumberSelector(
-            NumberSelectorConfig(
-                min=MIN_SCAN_INTERVAL,
-                max=MAX_SCAN_INTERVAL,
-                step=1,
-                unit_of_measurement=UnitOfTime.MINUTES,
-                mode=NumberSelectorMode.SLIDER,
-            )
-        ),
         vol.Required(CONF_SLEEP_ENABLED): BooleanSelector(),
         vol.Required(CONF_WORKOUTS_ENABLED): BooleanSelector(),
     }
@@ -117,7 +104,6 @@ def default_options(*, read_enabled: bool) -> dict[str, Any]:
         CONF_NOTIFY_ERRORS: DEFAULT_NOTIFY_ERRORS,
         CONF_MAX_AGE_HOURS: DEFAULT_MAX_AGE_HOURS,
         CONF_READ_ENABLED: read_enabled,
-        CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
         CONF_SLEEP_ENABLED: True,
         CONF_WORKOUTS_ENABLED: True,
     }
@@ -231,6 +217,7 @@ class SyncvitaConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Syncvita."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -448,8 +435,7 @@ class SyncvitaOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """Change the Apple Health export settings."""
         if user_input is not None:
-            minutes = int(user_input[CONF_SCAN_INTERVAL])
-            return self._async_save({**user_input, CONF_SCAN_INTERVAL: minutes})
+            return self._async_save(user_input)
         return self.async_show_form(
             step_id="export",
             data_schema=self.add_suggested_values_to_schema(

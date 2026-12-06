@@ -1,7 +1,7 @@
 # Self-assessment against the Home Assistant integration quality scale:
 # https://contributors.home-assistant.io/core/quality-scale/rules/
-# Rules as published on 2026-10-12, assessed on 2026-12-06 for version 0.1.3
-# with Home Assistant 2026.3.4.
+# Rules as published on 2026-10-12, last assessed on 2026-12-06 with Home
+# Assistant 2026.3.4.
 #
 # Syncvita is a custom integration. Its tier is "custom": the Home Assistant
 # project does not grade it, and manifest.json has no quality_scale key. This
@@ -17,12 +17,7 @@
 rules:
   # Bronze
   action-setup: done
-  appropriate-polling:
-    status: todo
-    comment: >-
-      The polling interval is a user option (scan_interval in the export step
-      of the options flow, 10 to 60 minutes, default 15). The rule wants an
-      interval chosen by the integration, not a field in a flow.
+  appropriate-polling: done
   brands:
     status: done
     comment: >-

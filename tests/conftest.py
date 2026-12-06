@@ -16,7 +16,6 @@ from custom_components.syncvita.const import (
     CONF_MAX_AGE_HOURS,
     CONF_NOTIFY_ERRORS,
     CONF_READ_ENABLED,
-    CONF_SCAN_INTERVAL,
     CONF_SENSORS,
     CONF_SLEEP_ENABLED,
     CONF_WORKOUTS_ENABLED,
@@ -58,7 +57,6 @@ def make_entry(**option_overrides: Any) -> MockConfigEntry:
         CONF_NOTIFY_ERRORS: True,
         CONF_MAX_AGE_HOURS: 72,
         CONF_READ_ENABLED: False,
-        CONF_SCAN_INTERVAL: 15,
         CONF_SLEEP_ENABLED: True,
         CONF_WORKOUTS_ENABLED: True,
     }
@@ -69,6 +67,7 @@ def make_entry(**option_overrides: Any) -> MockConfigEntry:
         unique_id="0123456789abcdef",
         data={CONF_NAME: "Tim", CONF_API_KEY: API_KEY},
         options=options,
+        minor_version=2,
     )
 
 

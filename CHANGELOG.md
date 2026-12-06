@@ -9,6 +9,10 @@ Alle nennenswerten Änderungen an dieser Integration. Das Format folgt [Keep a C
 - „Export aktiv“, „Letzter Upload aus Apple Health“ und „Gespeicherte Exportwerte“ sind jetzt Diagnose-Entitäten. Automatisch erzeugte Dashboards zeigen sie nicht mehr an; Entity-IDs und Automationen bleiben unverändert.
 - Scheitert das Senden an Syncvita, steht der erste Fehler im Log auf Info statt Warning. Sichtbar bleibt er über den Sensor „Letzter Fehler“ und die Benachrichtigung.
 
+### Entfernt
+
+- Option „Abfrageintervall“: Die Integration fragt jetzt fest alle 15 Minuten ab. Ein zuvor eingestellter Wert wird beim Update entfernt. Den Weg zu einem eigenen Intervall beschreibt der README unter „Optionen“.
+
 ## [0.1.3] – 2026-10-10
 
 ### Hinzugefügt
